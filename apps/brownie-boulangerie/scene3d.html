@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boulangerie 3D</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0d0a08; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: absolute; inset: 0; pointer-events: none; font-family: system-ui, sans-serif; }
+  .bubble {
+    position: absolute; max-width: 320px; padding: 14px 18px;
+    background: #fff; color: #111; border: 4px solid #1a1a1a; border-radius: 16px;
+    font-size: 22px; font-weight: 800; line-height: 1.25; text-align: center;
+    opacity: 0; transform: translateY(8px) scale(.94); transition: opacity .2s, transform .2s;
+    box-shadow: 0 8px 0 rgba(0,0,0,.25);
+  }
+  .bubble.show { opacity: 1; transform: none; }
+  .bubble::after {
+    content: ''; position: absolute; bottom: -16px; left: 40px;
+    border: 12px solid transparent; border-top-color: #1a1a1a;
+  }
+  #title, #end {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    background: rgba(10,8,6,.72); opacity: 0; transition: opacity .35s;
+  }
+  #title.show, #end.show { opacity: 1; }
+  #title h1, #end h1 {
+    color: #fff8e8; font-size: clamp(28px, 5vw, 56px); text-align: center;
+    text-shadow: 0 4px 0 #3d2410, 0 0 40px rgba(0,0,0,.5);
+  }
+  #sign {
+    position: absolute; top: 3.5%; left: 50%; transform: translateX(-50%);
+    background: #fff7e8; border: 5px solid #6b4220; padding: 10px 22px;
+    font-weight: 900; font-size: clamp(18px, 2.4vw, 32px); color: #5a3a1c;
+    border-radius: 6px; box-shadow: 0 6px 0 #3d2410;
+  }
+</style>
+</head>
+<body>
+  <div id="ui">
+    <div id="sign">🥖 BOULANGERIE</div>
+    <div class="bubble" id="bubble"></div>
+    <div id="title" class="show"><h1>À la boulangerie…</h1></div>
+    <div id="end"><h1>🍫 Brownie au cul<br><span style="font-size:.55em;opacity:.85">fin</span></h1></div>
+  </div>
+  <script src="./three.min.js"></script>
+  <script>
+(function () {
+  const bubble = document.getElementById('bubble');
+  const titleEl = document.getElementById('title');
+  const endEl = document.getElementById('end');
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87bce8);
+  scene.fog = new THREE.Fog(0x87bce8, 18, 42);
+
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
+  camera.position.set(0.8, 3.4, 9.2);
+  camera.lookAt(0.4, 1.6, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xddeeff, 0x8b6914, 0.85);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d6, 1.15);
+  sun.position.set(6, 12, 5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 40;
+  sun.shadow.camera.left = -12;
+  sun.shadow.camera.right = 12;
+  sun.shadow.camera.top = 12;
+  sun.shadow.camera.bottom = -12;
+  scene.add(sun);
+  const fill = new THREE.PointLight(0xffcc88, 0.55, 20);
+  fill.position.set(-2, 3.5, 2);
+  scene.add(fill);
+
+  function box(w, h, d, color, opts) {
+    opts = opts || {};
+    const mat = new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: opts.roughness != null ? opts.roughness : 0.72,
+      metalness: opts.metalness != null ? opts.metalness : 0.05,
+    });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    if (opts.x) mesh.position.x = opts.x;
+    if (opts.y) mesh.position.y = opts.y;
+    if (opts.z) mesh.position.z = opts.z;
+    return mesh;
+  }
+
+  function makeR6(cfg) {
+    const skin = cfg.skin != null ? cfg.skin : 0xf2c4a0;
+    const root = new THREE.Group();
+    const torso = box(1.05, 1.15, 0.55, cfg.shirt, { y: 1.55 });
+    const head = box(0.85, 0.85, 0.85, skin, { y: 2.45 });
+    const hairM = box(0.92, 0.28, 0.92, cfg.hair, { y: 2.87 });
+    const armL = box(0.38, 1.05, 0.38, cfg.shirt, { x: -0.72, y: 1.5 });
+    const armR = box(0.38, 1.05, 0.38, cfg.shirt, { x: 0.72, y: 1.5 });
+    const handL = box(0.36, 0.36, 0.36, skin, { x: -0.72, y: 0.9 });
+    const handR = box(0.36, 0.36, 0.36, skin, { x: 0.72, y: 0.9 });
+    const legL = box(0.42, 1.1, 0.42, cfg.pants, { x: -0.28, y: 0.55 });
+    const legR = box(0.42, 1.1, 0.42, cfg.pants, { x: 0.28, y: 0.55 });
+    const eyeL = box(0.12, 0.18, 0.06, 0x1a1a1a, { x: -0.18, y: 2.5, z: 0.42 });
+    const eyeR = box(0.12, 0.18, 0.06, 0x1a1a1a, { x: 0.18, y: 2.5, z: 0.42 });
+    const mouth = box(0.22, 0.07, 0.06, 0x1a1a1a, { y: 2.25, z: 0.42 });
+    eyeL.castShadow = eyeR.castShadow = mouth.castShadow = false;
+    root.add(torso, head, hairM, armL, armR, handL, handR, legL, legR, eyeL, eyeR, mouth);
+    root.userData = { armL: armL, armR: armR, legL: legL, legR: legR, mouth: mouth, head: head };
+    return root;
+  }
+
+  scene.add(box(16, 0.25, 12, 0xb88855, { y: -0.125 }));
+  scene.add(box(16, 7, 0.35, 0xe8b87a, { y: 3.5, z: -5.5 }));
+  scene.add(box(0.35, 7, 12, 0xd9a86a, { x: -8, y: 3.5 }));
+  scene.add(box(0.35, 7, 12, 0xd9a86a, { x: 8, y: 3.5 }));
+
+  scene.add(box(2.4, 2.4, 0.2, 0x5a3a1c, { x: -5.2, y: 3.6, z: -5.3 }));
+  const windowGlass = box(2.0, 2.0, 0.08, 0xa8d8ff, { x: -5.2, y: 3.6, z: -5.15 });
+  windowGlass.material.transparent = true;
+  windowGlass.material.opacity = 0.65;
+  windowGlass.material.roughness = 0.2;
+  scene.add(windowGlass);
+  scene.add(box(0.12, 2.0, 0.1, 0x5a3a1c, { x: -5.2, y: 3.6, z: -5.1 }));
+  scene.add(box(2.0, 0.12, 0.1, 0x5a3a1c, { x: -5.2, y: 3.6, z: -5.1 }));
+
+  scene.add(box(6.2, 1.5, 1.6, 0x8B5A2B, { x: 1.4, y: 0.75, z: -1.2 }));
+  scene.add(box(6.4, 0.18, 1.8, 0xd2b48c, { x: 1.4, y: 1.55, z: -1.2 }));
+
+  // Thin glass display (edges only) so characters stay visible
+  scene.add(box(4.6, 0.08, 1.0, 0x6a8ca8, { x: 1.4, y: 1.7, z: -0.85 }));
+  scene.add(box(4.6, 0.08, 1.0, 0x6a8ca8, { x: 1.4, y: 2.55, z: -0.85 }));
+  scene.add(box(0.08, 0.85, 1.0, 0x6a8ca8, { x: -0.9, y: 2.12, z: -0.85 }));
+  scene.add(box(0.08, 0.85, 1.0, 0x6a8ca8, { x: 3.7, y: 2.12, z: -0.85 }));
+  const glassFront = box(4.5, 0.8, 0.05, 0xd8efff, { x: 1.4, y: 2.12, z: -0.35 });
+  glassFront.material.transparent = true;
+  glassFront.material.opacity = 0.18;
+  glassFront.material.depthWrite = false;
+  scene.add(glassFront);
+
+  scene.add(box(0.45, 0.28, 0.35, 0xf0a84a, { x: 0.2, y: 1.78, z: -0.7 }));
+  scene.add(box(0.7, 0.16, 0.22, 0xe8c070, { x: 1.0, y: 1.72, z: -0.75 }));
+  scene.add(box(0.4, 0.28, 0.35, 0x4a2a12, { x: 1.8, y: 1.78, z: -0.7 }));
+  scene.add(box(0.45, 0.28, 0.35, 0xf0a84a, { x: 2.6, y: 1.78, z: -0.7 }));
+
+  scene.add(box(2.2, 0.12, 0.6, 0x6b4220, { x: 5.5, y: 3.8, z: -5.1 }));
+  scene.add(box(0.35, 0.5, 0.35, 0xc45c26, { x: 5.1, y: 4.15, z: -5.0 }));
+  scene.add(box(0.35, 0.5, 0.35, 0xc45c26, { x: 5.7, y: 4.15, z: -5.0 }));
+
+  for (let i = -7; i <= 7; i += 2) {
+    const strip = box(0.9, 0.02, 11.5, 0xa67848, { x: i, y: 0.01 });
+    strip.castShadow = false;
+    scene.add(strip);
+  }
+
+  const cashier = makeR6({ shirt: 0xf5f5f5, pants: 0x2a2a2a, hair: 0x6b3a1f });
+  cashier.position.set(4.6, 0, -2.15);
+  cashier.rotation.y = -0.25;
+  const apron = box(0.95, 0.9, 0.12, 0xeeeeee, { y: 1.45, z: 0.34 });
+  cashier.add(apron);
+  scene.add(cashier);
+
+  const customer = makeR6({ shirt: 0x2f6fed, pants: 0x1a3a8a, hair: 0x3a2818 });
+  customer.position.set(-7.5, 0, 1.2);
+  customer.rotation.y = Math.PI * 0.5;
+  scene.add(customer);
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function setBubble(text, who) {
+    bubble.textContent = text;
+    if (!text) { bubble.classList.remove('show'); return; }
+    if (who === 'm') {
+      bubble.style.left = '18%'; bubble.style.bottom = '54%'; bubble.style.right = 'auto';
+    } else {
+      bubble.style.left = 'auto'; bubble.style.right = '10%'; bubble.style.bottom = '58%';
+    }
+    bubble.classList.add('show');
+  }
+
+  function walkPose(char, t) {
+    const swing = Math.sin(t * 10) * 0.45;
+    char.userData.legL.rotation.x = swing;
+    char.userData.legR.rotation.x = -swing;
+    char.userData.armL.rotation.x = -swing * 0.7;
+    char.userData.armR.rotation.x = swing * 0.7;
+  }
+
+  function idlePose(char, t) {
+    char.userData.legL.rotation.x = 0;
+    char.userData.legR.rotation.x = 0;
+    char.userData.armL.rotation.x = Math.sin(t * 2) * 0.04;
+    char.userData.armR.rotation.x = Math.sin(t * 2 + 1) * 0.04;
+    char.position.y = Math.sin(t * 2.2) * 0.02;
+  }
+
+  var mode = 'title';
+  var walkT = 0;
+  var talkWho = null;
+  var clock = new THREE.Clock();
+
+  async function play() {
+    await wait(1100);
+    titleEl.classList.remove('show');
+    mode = 'walk';
+    var start = performance.now();
+    var from = -7.5, to = -1.1;
+    await new Promise(function (resolve) {
+      function step(now) {
+        var t = Math.min(1, (now - start) / 2100);
+        var e = 1 - Math.pow(1 - t, 3);
+        customer.position.x = from + (to - from) * e;
+        customer.position.z = 1.2 - 0.4 * e;
+        customer.rotation.y = Math.PI * 0.5 - 0.35 * e;
+        walkT = now / 1000;
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
+      }
+      requestAnimationFrame(step);
+    });
+    mode = 'idle';
+    await wait(200);
+
+    talkWho = 'm';
+    setBubble("J'ai un brownie", 'm');
+    await wait(2400);
+    talkWho = null;
+    setBubble('', 'm');
+    await wait(250);
+
+    talkWho = 'f';
+    setBubble('Vous avez commandé un brownie ?', 'f');
+    await wait(2800);
+    talkWho = null;
+    setBubble('', 'f');
+    await wait(250);
+
+    talkWho = 'm';
+    setBubble("Non… j'ai un brownie au cul.", 'm');
+    await wait(3200);
+    talkWho = null;
+    setBubble('', 'm');
+    await wait(350);
+    endEl.classList.add('show');
+    mode = 'end';
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var t = clock.getElapsedTime();
+    if (mode === 'walk') walkPose(customer, walkT || t);
+    else idlePose(customer, t);
+    idlePose(cashier, t + 1.3);
+
+    var mScale = talkWho ? 1 + Math.abs(Math.sin(t * 18)) * 1.8 : 1;
+    customer.userData.mouth.scale.y = talkWho === 'm' ? mScale : 1;
+    cashier.userData.mouth.scale.y = talkWho === 'f' ? mScale : 1;
+
+    camera.position.x = 0.8 + Math.sin(t * 0.25) * 0.15;
+    camera.position.y = 3.4 + Math.sin(t * 0.2) * 0.05;
+    camera.lookAt(0.5, 1.7, -0.2);
+    renderer.render(scene, camera);
+  }
+
+  addEventListener('resize', function () {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  window.__ready = true;
+  animate();
+  play();
+})();
+  </script>
+</body>
+</html>

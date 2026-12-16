@@ -3,41 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="google" content="notranslate" />
   <title>Vidéo brownie boulangerie</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; }
-    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; }
     .frame { position: relative; width: min(100%, 960px); }
     video {
-      width: 100%;
-      max-height: 75vh;
-      background: #111;
-      border-radius: 8px;
-      display: block;
+      width: 100%; max-height: 72vh; background: #111; border-radius: 8px; display: block;
     }
     #tap {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      background: rgba(0,0,0,.45);
-      border: 0;
-      border-radius: 8px;
-      color: #fff;
-      font-size: clamp(1rem, 3vw, 1.4rem);
-      font-weight: 700;
-      cursor: pointer;
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(0,0,0,.45); border: 0; border-radius: 8px;
+      color: #fff; font-size: clamp(1rem, 3vw, 1.4rem); font-weight: 700; cursor: pointer;
     }
     #tap.hidden { display: none; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
     a {
-      color: #111;
-      background: #fff;
-      text-decoration: none;
-      font-weight: 700;
-      padding: 12px 18px;
-      border-radius: 8px;
+      color: #111; background: #fff; text-decoration: none; font-weight: 700;
+      padding: 12px 18px; border-radius: 8px;
     }
+    a.secondary { background: #2f6fed; color: #fff; }
     p { opacity: 0.75; font-size: 14px; text-align: center; max-width: 40rem; }
   </style>
 </head>
@@ -46,8 +33,11 @@
     <video id="v" controls playsinline preload="auto" src="./brownie.mp4"></video>
     <button id="tap" type="button">🔊 Lancer avec les voix</button>
   </div>
-  <a href="./brownie.mp4" download="brownie-boulangerie-15s.mp4">Télécharger le MP4 (avec son)</a>
-  <p>Voix homme + femme + petite musique de fond. Sur mobile, appuie sur le bouton pour activer l’audio.</p>
+  <div class="row">
+    <a href="./brownie.mp4" download="brownie-boulangerie-15s.mp4">Télécharger le MP4</a>
+    <a class="secondary" href="./scene3d.html">Voir la scène 3D live</a>
+  </div>
+  <p>Animation 3D style Roblox — voix homme/femme + musique de fond légère.</p>
   <script>
     const v = document.getElementById('v');
     const tap = document.getElementById('tap');
@@ -57,9 +47,7 @@
       try { await v.play(); tap.classList.add('hidden'); } catch (_) {}
     }
     tap.addEventListener('click', playWithSound);
-    v.addEventListener('play', () => {
-      if (!v.muted) tap.classList.add('hidden');
-    });
+    v.addEventListener('play', () => { if (!v.muted) tap.classList.add('hidden'); });
   </script>
 </body>
 </html>
