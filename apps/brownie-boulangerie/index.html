@@ -8,12 +8,28 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; }
     body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; }
+    .frame { position: relative; width: min(100%, 960px); }
     video {
-      width: min(100%, 960px);
+      width: 100%;
       max-height: 75vh;
       background: #111;
       border-radius: 8px;
+      display: block;
     }
+    #tap {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,.45);
+      border: 0;
+      border-radius: 8px;
+      color: #fff;
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #tap.hidden { display: none; }
     a {
       color: #111;
       background: #fff;
@@ -22,17 +38,28 @@
       padding: 12px 18px;
       border-radius: 8px;
     }
-    p { opacity: 0.75; font-size: 14px; text-align: center; }
+    p { opacity: 0.75; font-size: 14px; text-align: center; max-width: 40rem; }
   </style>
 </head>
 <body>
-  <video id="v" controls autoplay playsinline muted loop src="./brownie.mp4"></video>
-  <a href="./brownie.mp4" download="brownie-boulangerie-15s.mp4">Télécharger le MP4</a>
-  <p>Si rien ne bouge, appuie sur lecture dans le lecteur ou télécharge le fichier.</p>
+  <div class="frame">
+    <video id="v" controls playsinline preload="auto" src="./brownie.mp4"></video>
+    <button id="tap" type="button">🔊 Lancer avec les voix</button>
+  </div>
+  <a href="./brownie.mp4" download="brownie-boulangerie-15s.mp4">Télécharger le MP4 (avec son)</a>
+  <p>Voix homme + femme + petite musique de fond. Sur mobile, appuie sur le bouton pour activer l’audio.</p>
   <script>
     const v = document.getElementById('v');
-    v.play().catch(() => {});
-    v.addEventListener('click', () => { v.muted = false; v.play().catch(() => {}); });
+    const tap = document.getElementById('tap');
+    async function playWithSound() {
+      v.muted = false;
+      v.currentTime = 0;
+      try { await v.play(); tap.classList.add('hidden'); } catch (_) {}
+    }
+    tap.addEventListener('click', playWithSound);
+    v.addEventListener('play', () => {
+      if (!v.muted) tap.classList.add('hidden');
+    });
   </script>
 </body>
 </html>
