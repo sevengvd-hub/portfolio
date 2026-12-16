@@ -3,120 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="google" content="notranslate" />
-  <title>Brownie à la boulangerie</title>
+  <title>Vidéo brownie boulangerie</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      min-height: 100vh;
-      font-family: 'Nunito', sans-serif;
-      background:
-        radial-gradient(ellipse at 20% 10%, #f5d7a8 0%, transparent 50%),
-        radial-gradient(ellipse at 90% 80%, #c9e8ff 0%, transparent 45%),
-        #1a120c;
-      color: #fff8e8;
-      display: grid;
-      place-items: center;
-      padding: 24px 16px 40px;
-    }
-    .wrap {
-      width: min(960px, 100%);
-    }
-    h1 {
-      font-size: clamp(1.4rem, 4vw, 2rem);
-      margin-bottom: 8px;
-      text-shadow: 0 3px 0 #4a2a12;
-    }
-    p {
-      opacity: 0.85;
-      margin-bottom: 18px;
-      font-size: 1rem;
-    }
-    .player {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border: 4px solid #6b4220;
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 16px 40px rgba(0,0,0,.45);
-    }
+    html, body { height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; }
     video {
-      width: 100%;
-      height: 100%;
-      display: block;
+      width: min(100%, 960px);
+      max-height: 75vh;
       background: #111;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 16px;
-    }
-    button, a.btn {
-      appearance: none;
-      border: 3px solid #3d2410;
-      background: #fff7e8;
-      color: #3d2410;
-      font: inherit;
-      font-weight: 800;
-      padding: 10px 16px;
       border-radius: 8px;
-      cursor: pointer;
+    }
+    a {
+      color: #111;
+      background: #fff;
       text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 8px;
     }
-    button:hover, a.btn:hover { filter: brightness(1.05); }
-    .hint {
-      margin-top: 14px;
-      font-size: 0.9rem;
-      opacity: 0.7;
-    }
+    p { opacity: 0.75; font-size: 14px; text-align: center; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>🥖 Brownie à la boulangerie</h1>
-    <p>Sketch 15 s — style personnages en blocs</p>
-    <div class="player">
-      <video
-        id="vid"
-        controls
-        playsinline
-        autoplay
-        muted
-        preload="auto"
-        poster=""
-        src="./brownie.mp4"
-      >
-        Ta vidéo est ici :
-        <a href="./brownie.mp4">télécharger brownie.mp4</a>
-      </video>
-    </div>
-    <div class="actions">
-      <button type="button" id="replay">▶ Relancer</button>
-      <button type="button" id="unmute">🔊 Activer le son (muet pour l’autoplay)</button>
-      <a class="btn" href="./brownie.mp4" download="boulangerie-brownie-15s.mp4">⬇ Télécharger la vidéo</a>
-    </div>
-    <p class="hint">Si la lecture ne démarre pas, appuie sur ▶ Relancer ou télécharge le fichier MP4.</p>
-  </div>
+  <video id="v" controls autoplay playsinline muted loop src="./brownie.mp4"></video>
+  <a href="./brownie.mp4" download="brownie-boulangerie-15s.mp4">Télécharger le MP4</a>
+  <p>Si rien ne bouge, appuie sur lecture dans le lecteur ou télécharge le fichier.</p>
   <script>
-    const vid = document.getElementById('vid');
-    document.getElementById('replay').onclick = () => {
-      vid.currentTime = 0;
-      vid.play().catch(() => {});
-    };
-    document.getElementById('unmute').onclick = () => {
-      vid.muted = false;
-      vid.play().catch(() => {});
-    };
-    // Retry play on load (some browsers block until gesture)
-    vid.addEventListener('loadeddata', () => {
-      vid.play().catch(() => {});
-    });
+    const v = document.getElementById('v');
+    v.play().catch(() => {});
+    v.addEventListener('click', () => { v.muted = false; v.play().catch(() => {}); });
   </script>
 </body>
 </html>
