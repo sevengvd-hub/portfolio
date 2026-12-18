@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#070b12">
+  <title>ROGUE PROTOCOL</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23070b12'/><rect x='3' y='3' width='10' height='10' fill='%235ce1ff'/></svg>">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="view" aria-label="Arène de jeu"></canvas>
+
+    <div id="rotate-hint" class="overlay hidden">
+      <div class="panel slim">
+        <p class="kicker">Orientation</p>
+        <h2>Passez en paysage</h2>
+        <p>ROGUE PROTOCOL se joue à l’horizontale, avec les deux pouces.</p>
+      </div>
+    </div>
+
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hp-wrap">
+          <span class="hp-label">SANTÉ</span>
+          <div class="hp-bar"><div id="hp-fill"></div></div>
+          <span id="hp-text">100</span>
+        </div>
+        <div id="weapon-chip" class="chip">Pistolet</div>
+      </div>
+      <div class="hud-center">
+        <div id="room-label" class="kicker">SALLE 1</div>
+        <div id="objective-label">Éliminer les unités</div>
+        <div id="danger-label" class="danger hidden">DANGER</div>
+        <div id="time-label" class="time-chip">TEMPS ×1.00</div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-pause" class="icon-btn" type="button">Pause</button>
+      </div>
+    </header>
+
+    <div id="controls" class="hidden">
+      <div id="joy-zone" class="joy-zone">
+        <div id="joy-base" class="joy-base">
+          <div id="joy-knob" class="joy-knob"></div>
+        </div>
+      </div>
+      <button id="btn-dodge" class="ctrl-btn dodge" type="button">Esquive</button>
+      <button id="btn-attack" class="ctrl-btn attack" type="button">Attaque</button>
+      <button id="btn-context" class="ctrl-btn context hidden" type="button">Recharger</button>
+    </div>
+
+    <section id="screen-menu" class="overlay">
+      <div class="panel menu-panel">
+        <p class="kicker">Complexe orbital · Protocole rogue</p>
+        <h1>ROGUE<br>PROTOCOL</h1>
+        <p class="lede">Action roguelite en arène. Sessions courtes, commandes à deux pouces.</p>
+        <div class="menu-stats">
+          <span id="menu-coins">0 pièces</span>
+          <span id="menu-best">Meilleure salle : 0</span>
+          <span id="menu-runs">Runs : 0</span>
+        </div>
+        <div class="btn-grid">
+          <button id="btn-play" class="btn primary" type="button">Jouer</button>
+          <button id="btn-tutorial" class="btn" type="button">Tutoriel</button>
+          <button id="btn-daily" class="btn" type="button">Récompense quotidienne</button>
+          <button id="btn-shop" class="btn" type="button">Boutique</button>
+          <button id="btn-settings" class="btn" type="button">Paramètres</button>
+          <button id="btn-privacy" class="btn ghost" type="button">Confidentialité</button>
+        </div>
+        <p id="menu-ad-note" class="fineprint">Les vidéos récompensées sont facultatives et ne bloquent jamais une partie.</p>
+      </div>
+    </section>
+
+    <section id="screen-tutorial" class="tuto-banner hidden">
+      <div class="panel slim">
+        <p class="kicker">Tutoriel</p>
+        <h2 id="tuto-title">Déplacement</h2>
+        <p id="tuto-text">Utilisez le joystick en bas à gauche pour vous déplacer à 360°.</p>
+        <div class="btn-row">
+          <button id="btn-tuto-skip" class="btn ghost" type="button">Passer</button>
+          <button id="btn-tuto-next" class="btn primary" type="button">Continuer</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-pause" class="overlay hidden">
+      <div class="panel slim">
+        <p class="kicker">Pause</p>
+        <h2>Run en cours</h2>
+        <div class="btn-col">
+          <button id="btn-resume" class="btn primary" type="button">Reprendre</button>
+          <button id="btn-pause-settings" class="btn" type="button">Paramètres</button>
+          <button id="btn-quit" class="btn danger" type="button">Quitter la run</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-reward" class="overlay hidden">
+      <div class="panel wide">
+        <p class="kicker">Salle sécurisée</p>
+        <h2>Choisissez une amélioration</h2>
+        <div id="reward-cards" class="cards"></div>
+      </div>
+    </section>
+
+    <section id="screen-results" class="overlay hidden">
+      <div class="panel">
+        <p class="kicker" id="result-kicker">Résultat</p>
+        <h2 id="result-title">Défaite</h2>
+        <ul id="result-stats" class="stats"></ul>
+        <div id="result-offers" class="btn-col"></div>
+        <div class="btn-col">
+          <button id="btn-restart" class="btn primary" type="button">Recommencer</button>
+          <button id="btn-results-menu" class="btn" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-settings" class="overlay hidden">
+      <div class="panel wide settings-panel">
+        <p class="kicker">Paramètres</p>
+        <h2>Confort et lisibilité</h2>
+        <div class="settings-grid">
+          <label>Sensibilité <input id="set-sens" type="range" min="0.5" max="1.8" step="0.05"></label>
+          <label>Zone morte <input id="set-dead" type="range" min="0.04" max="0.35" step="0.01"></label>
+          <label>Aide à la visée <input id="set-aim" type="range" min="0" max="1" step="0.05"></label>
+          <label>Opacité HUD <input id="set-hud-op" type="range" min="0.35" max="1" step="0.05"></label>
+          <label>Taille HUD <input id="set-hud-sz" type="range" min="0.8" max="1.3" step="0.05"></label>
+          <label>Opacité commandes <input id="set-ctrl-op" type="range" min="0.35" max="1" step="0.05"></label>
+          <label>Taille commandes <input id="set-ctrl-sz" type="range" min="0.8" max="1.35" step="0.05"></label>
+          <label>Graphismes
+            <select id="set-gfx">
+              <option value="low">Bas</option>
+              <option value="med">Moyen</option>
+              <option value="high">Élevé</option>
+            </select>
+          </label>
+          <label class="check"><input id="set-vib" type="checkbox"> Vibrations</label>
+          <label>Volume <input id="set-vol" type="range" min="0" max="1" step="0.05"></label>
+        </div>
+        <p class="fineprint">Déplacez les commandes : activez le mode édition, puis glissez joystick, attaque, esquive et interaction.</p>
+        <div class="btn-row">
+          <button id="btn-edit-ctrls" class="btn" type="button">Éditer les commandes</button>
+          <button id="btn-reset-ctrls" class="btn ghost" type="button">Réinitialiser</button>
+          <button id="btn-settings-back" class="btn primary" type="button">Retour</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-shop" class="overlay hidden">
+      <div class="panel wide">
+        <p class="kicker">Boutique cosmétique</p>
+        <h2>Apparences</h2>
+        <p class="lede">Les cosmétiques ne changent pas les combats et ne bloquent aucune salle.</p>
+        <div id="shop-list" class="cards"></div>
+        <button id="btn-shop-back" class="btn primary" type="button">Retour</button>
+      </div>
+    </section>
+
+    <section id="screen-privacy" class="overlay hidden">
+      <div class="panel wide privacy">
+        <p class="kicker">Confidentialité</p>
+        <h2>Politique de cette version web</h2>
+        <div class="privacy-body">
+          <p>Jeu web, sans compte, sans serveur et sans réseau publicitaire réel.</p>
+          <p>Stockage local uniquement : progression, statistiques, pièces, paramètres, cosmétiques, compteurs de vidéos simulées et identifiants déjà crédités. Effacer les données du site supprime la sauvegarde.</p>
+          <p>Les vidéos récompensées sont une simulation locale d’environ 30 secondes. Elles ne diffusent pas de publicité et ne contactent aucun serveur.</p>
+        </div>
+        <button id="btn-privacy-back" class="btn primary" type="button">Retour</button>
+      </div>
+    </section>
+
+    <section id="screen-ad" class="overlay hidden">
+      <div class="panel">
+        <p class="kicker">Offre facultative</p>
+        <h2 id="ad-title">Vidéo récompensée</h2>
+        <p id="ad-copy">Regarder une vidéo d’environ 30 s pour obtenir la récompense.</p>
+        <p id="ad-meta" class="fineprint"></p>
+        <div id="ad-offer-actions" class="btn-col">
+          <button id="btn-ad-watch" class="btn primary" type="button">Regarder la vidéo</button>
+          <button id="btn-ad-decline" class="btn" type="button">Refuser</button>
+        </div>
+        <div id="ad-play-actions" class="hidden">
+          <div class="ad-sim">
+            <div class="ad-sim-bar"><div id="ad-sim-fill"></div></div>
+            <p id="ad-sim-time">30 s</p>
+            <p class="fineprint">Simulation locale — aucune publicité réelle n’est diffusée.</p>
+          </div>
+          <button id="btn-ad-interrupt" class="btn danger" type="button">Interrompre</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+    <div id="edit-banner" class="edit-banner hidden">Mode édition : glissez les commandes, puis validez dans Paramètres.</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
