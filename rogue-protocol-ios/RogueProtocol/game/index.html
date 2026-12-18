@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#070b12">
+  <title>ROGUE PROTOCOL</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23070b12'/><rect x='3' y='3' width='10' height='10' fill='%235ce1ff'/></svg>">
+  <style>
+:root {
+  --bg: #070b12;
+  --panel: rgba(10, 16, 26, 0.92);
+  --line: rgba(90, 210, 255, 0.28);
+  --cyan: #5ce1ff;
+  --cyan-dim: #1b6f86;
+  --red: #ff4d5a;
+  --text: #e8f4ff;
+  --muted: #8aa0b8;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --hud-op: 1;
+  --hud-sz: 1;
+  --ctrl-op: 0.92;
+  --ctrl-sz: 1;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+  touch-action: none;
+  user-select: none;
+}
+
+#app, #view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#view { display: block; background: #05080e; }
+
+.hidden { display: none !important; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(12px + var(--safe-b)) calc(16px + var(--safe-l));
+  background: radial-gradient(ellipse at center, rgba(8, 18, 32, 0.55), rgba(4, 7, 12, 0.88));
+  z-index: 20;
+}
+
+.panel {
+  width: min(520px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 18px 50px rgba(0,0,0,0.45);
+  padding: 18px 20px 16px;
+}
+
+.panel.wide { width: min(760px, 94vw); }
+.panel.slim { width: min(380px, 90vw); }
+.panel h1 {
+  margin: 0 0 8px;
+  font-size: clamp(32px, 7vw, 56px);
+  letter-spacing: 0.08em;
+  line-height: 0.9;
+  color: var(--cyan);
+}
+.panel h2 { margin: 0 0 10px; font-size: clamp(20px, 3.4vw, 28px); }
+.kicker {
+  margin: 0 0 6px;
+  color: var(--cyan);
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.lede, .fineprint, .privacy-body { color: var(--muted); line-height: 1.4; }
+.fineprint { font-size: 12px; }
+.menu-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 10px 0 14px;
+  color: var(--cyan);
+  font-size: 13px;
+}
+
+.btn, .icon-btn, .ctrl-btn, .card, .shop-item {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #101826;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.btn {
+  min-height: 44px;
+  padding: 10px 14px;
+  letter-spacing: 0.04em;
+}
+.btn.primary { background: #123646; border-color: var(--cyan); color: var(--cyan); }
+.btn.danger { border-color: var(--red); color: #ffe8ea; background: #3a1418; }
+.btn.ghost { background: transparent; }
+.btn-col, .btn-row { display: flex; gap: 8px; }
+.btn-col { flex-direction: column; }
+.btn-row { flex-wrap: wrap; margin-top: 12px; }
+.btn-col .btn { width: 100%; }
+.btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.panel, .overlay { touch-action: pan-y; }
+
+#hud {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 8;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(8px + var(--safe-t)) calc(12px + var(--safe-r)) 8px calc(12px + var(--safe-l));
+  pointer-events: none;
+  opacity: var(--hud-op);
+  transform: scale(var(--hud-sz));
+  transform-origin: top center;
+}
+#hud .hud-right, #hud button { pointer-events: auto; }
+.hud-left, .hud-center, .hud-right { min-width: 0; }
+.hud-center { text-align: center; flex: 1; }
+.hp-wrap { display: flex; align-items: center; gap: 8px; }
+.hp-label { font-size: 11px; color: var(--muted); letter-spacing: 0.12em; }
+.hp-bar {
+  width: min(28vw, 180px);
+  height: 10px;
+  background: #1a1014;
+  border: 1px solid rgba(255,77,90,0.45);
+}
+#hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff4d5a, #ffb347); }
+.chip, .time-chip, #objective-label, #room-label { font-size: 12px; }
+.chip { margin-top: 6px; color: var(--cyan); }
+.time-chip { color: var(--muted); margin-top: 2px; }
+.danger {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  color: #fff;
+  background: var(--red);
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+.icon-btn {
+  min-width: 64px;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+#controls { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
+.joy-zone {
+  position: absolute;
+  left: calc(10px + var(--safe-l));
+  bottom: calc(10px + var(--safe-b));
+  width: 42vw;
+  height: 58vh;
+  pointer-events: auto;
+}
+.joy-base, .ctrl-btn {
+  pointer-events: auto;
+  opacity: var(--ctrl-op);
+}
+.joy-base {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: calc(118px * var(--ctrl-sz));
+  height: calc(118px * var(--ctrl-sz));
+  border-radius: 50%;
+  border: 2px solid rgba(92, 225, 255, 0.45);
+  background: rgba(8, 16, 26, 0.45);
+}
+.joy-knob {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 46%; height: 46%;
+  margin: -23% 0 0 -23%;
+  border-radius: 50%;
+  background: rgba(92, 225, 255, 0.85);
+}
+.ctrl-btn {
+  position: absolute;
+  border-radius: 50%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ctrl-btn.attack {
+  right: calc(22px + var(--safe-r));
+  bottom: calc(22px + var(--safe-b));
+  width: calc(108px * var(--ctrl-sz));
+  height: calc(108px * var(--ctrl-sz));
+  background: rgba(18, 54, 70, 0.88);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  font-size: calc(15px * var(--ctrl-sz));
+}
+.ctrl-btn.dodge {
+  right: calc(140px + var(--safe-r));
+  bottom: calc(36px + var(--safe-b));
+  width: calc(84px * var(--ctrl-sz));
+  height: calc(84px * var(--ctrl-sz));
+  background: rgba(20, 24, 36, 0.88);
+  font-size: calc(13px * var(--ctrl-sz));
+}
+.ctrl-btn.context {
+  right: calc(22px + var(--safe-r));
+  top: calc(58px + var(--safe-t));
+  width: calc(92px * var(--ctrl-sz));
+  height: calc(52px * var(--ctrl-sz));
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.card, .shop-item {
+  text-align: left;
+  padding: 12px;
+  min-height: 110px;
+}
+.card h3, .shop-item h3 { margin: 0 0 6px; color: var(--cyan); font-size: 16px; }
+.card p, .shop-item p { margin: 0; color: var(--muted); font-size: 13px; }
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+.settings-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.settings-grid input[type="range"] { width: 100%; }
+.settings-grid .check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+.stats { padding-left: 18px; color: var(--muted); }
+.privacy-body { font-size: 14px; }
+.privacy-body ul { padding-left: 18px; }
+
+.ad-sim { margin: 12px 0; }
+.ad-sim-bar { height: 10px; background: #1a2230; border: 1px solid var(--line); }
+#ad-sim-fill { height: 100%; width: 0; background: var(--cyan); }
+
+.tuto-banner {
+  position: fixed;
+  left: 50%;
+  top: calc(52px + var(--safe-t));
+  transform: translateX(-50%);
+  z-index: 18;
+  width: min(520px, 70vw);
+  pointer-events: none;
+}
+.tuto-banner .panel { pointer-events: auto; padding: 10px 12px; }
+.tuto-banner h2 { font-size: 18px; margin-bottom: 4px; }
+.tuto-banner p { margin: 0; font-size: 13px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 40;
+  background: #10202c;
+  border: 1px solid var(--cyan);
+  color: var(--text);
+  padding: 10px 14px;
+  max-width: 80vw;
+}
+.edit-banner {
+  position: fixed;
+  left: 50%;
+  top: calc(8px + var(--safe-t));
+  transform: translateX(-50%);
+  z-index: 30;
+  background: #123646;
+  color: var(--cyan);
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+body.editing .ctrl-btn, body.editing .joy-base { outline: 2px dashed var(--cyan); }
+
+#rotate-hint {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: calc(8px + var(--safe-t));
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(320px, 86vw);
+  padding: 6px 10px;
+  text-align: center;
+  pointer-events: none;
+  background: rgba(10, 16, 26, 0.88);
+  border: 1px solid var(--line);
+  color: var(--cyan);
+  font-size: 12px;
+  line-height: 1.3;
+}
+#rotate-hint span { display: block; color: var(--muted); }
+@media (max-aspect-ratio: 1/1) {
+  #rotate-hint { display: block; }
+}
+
+@media (max-height: 430px) {
+  .panel { padding: 10px 12px; max-height: 94vh; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu-panel { width: min(720px, 96vw); }
+  .menu-panel h1 { font-size: 28px; }
+  .menu-panel .lede, .menu-panel .fineprint { display: none; }
+  .btn { min-height: 40px; padding: 8px 10px; }
+  .settings-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="view" aria-label="Arène de jeu"></canvas>
+
+    <div id="rotate-hint">
+      <strong>Paysage recommandé</strong>
+      <span>Le menu reste utilisable à la verticale.</span>
+    </div>
+
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hp-wrap">
+          <span class="hp-label">SANTÉ</span>
+          <div class="hp-bar"><div id="hp-fill"></div></div>
+          <span id="hp-text">100</span>
+        </div>
+        <div id="weapon-chip" class="chip">Pistolet</div>
+      </div>
+      <div class="hud-center">
+        <div id="room-label" class="kicker">SALLE 1</div>
+        <div id="objective-label">Éliminer les unités</div>
+        <div id="danger-label" class="danger hidden">DANGER</div>
+        <div id="time-label" class="time-chip">TEMPS ×1.00</div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-pause" class="icon-btn" type="button">Pause</button>
+      </div>
+    </header>
+
+    <div id="controls" class="hidden">
+      <div id="joy-zone" class="joy-zone">
+        <div id="joy-base" class="joy-base">
+          <div id="joy-knob" class="joy-knob"></div>
+        </div>
+      </div>
+      <button id="btn-dodge" class="ctrl-btn dodge" type="button">Esquive</button>
+      <button id="btn-attack" class="ctrl-btn attack" type="button">Attaque</button>
+      <button id="btn-context" class="ctrl-btn context hidden" type="button">Recharger</button>
+    </div>
+
+    <section id="screen-menu" class="overlay">
+      <div class="panel menu-panel">
+        <p class="kicker">Complexe orbital · Protocole rogue</p>
+        <h1>ROGUE<br>PROTOCOL</h1>
+        <p class="lede">Action roguelite en arène. Sessions courtes, commandes à deux pouces.</p>
+        <div class="menu-stats">
+          <span id="menu-coins">0 pièces</span>
+          <span id="menu-best">Meilleure salle : 0</span>
+          <span id="menu-runs">Runs : 0</span>
+        </div>
+        <div class="btn-grid">
+          <button id="btn-play" class="btn primary" type="button">Jouer</button>
+          <button id="btn-tutorial" class="btn" type="button">Tutoriel</button>
+          <button id="btn-daily" class="btn" type="button">Récompense quotidienne</button>
+          <button id="btn-shop" class="btn" type="button">Boutique</button>
+          <button id="btn-settings" class="btn" type="button">Paramètres</button>
+          <button id="btn-privacy" class="btn ghost" type="button">Confidentialité</button>
+        </div>
+        <p id="menu-ad-note" class="fineprint">Les vidéos récompensées sont facultatives et ne bloquent jamais une partie.</p>
+      </div>
+    </section>
+
+    <section id="screen-tutorial" class="tuto-banner hidden">
+      <div class="panel slim">
+        <p class="kicker">Tutoriel</p>
+        <h2 id="tuto-title">Déplacement</h2>
+        <p id="tuto-text">Utilisez le joystick en bas à gauche pour vous déplacer à 360°.</p>
+        <div class="btn-row">
+          <button id="btn-tuto-skip" class="btn ghost" type="button">Passer</button>
+          <button id="btn-tuto-next" class="btn primary" type="button">Continuer</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-pause" class="overlay hidden">
+      <div class="panel slim">
+        <p class="kicker">Pause</p>
+        <h2>Run en cours</h2>
+        <div class="btn-col">
+          <button id="btn-resume" class="btn primary" type="button">Reprendre</button>
+          <button id="btn-pause-settings" class="btn" type="button">Paramètres</button>
+          <button id="btn-quit" class="btn danger" type="button">Quitter la run</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-reward" class="overlay hidden">
+      <div class="panel wide">
+        <p class="kicker">Salle sécurisée</p>
+        <h2>Choisissez une amélioration</h2>
+        <div id="reward-cards" class="cards"></div>
+      </div>
+    </section>
+
+    <section id="screen-results" class="overlay hidden">
+      <div class="panel">
+        <p class="kicker" id="result-kicker">Résultat</p>
+        <h2 id="result-title">Défaite</h2>
+        <ul id="result-stats" class="stats"></ul>
+        <div id="result-offers" class="btn-col"></div>
+        <div class="btn-col">
+          <button id="btn-restart" class="btn primary" type="button">Recommencer</button>
+          <button id="btn-results-menu" class="btn" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-settings" class="overlay hidden">
+      <div class="panel wide settings-panel">
+        <p class="kicker">Paramètres</p>
+        <h2>Confort et lisibilité</h2>
+        <div class="settings-grid">
+          <label>Sensibilité <input id="set-sens" type="range" min="0.5" max="1.8" step="0.05"></label>
+          <label>Zone morte <input id="set-dead" type="range" min="0.04" max="0.35" step="0.01"></label>
+          <label>Aide à la visée <input id="set-aim" type="range" min="0" max="1" step="0.05"></label>
+          <label>Opacité HUD <input id="set-hud-op" type="range" min="0.35" max="1" step="0.05"></label>
+          <label>Taille HUD <input id="set-hud-sz" type="range" min="0.8" max="1.3" step="0.05"></label>
+          <label>Opacité commandes <input id="set-ctrl-op" type="range" min="0.35" max="1" step="0.05"></label>
+          <label>Taille commandes <input id="set-ctrl-sz" type="range" min="0.8" max="1.35" step="0.05"></label>
+          <label>Graphismes
+            <select id="set-gfx">
+              <option value="low">Bas</option>
+              <option value="med">Moyen</option>
+              <option value="high">Élevé</option>
+            </select>
+          </label>
+          <label class="check"><input id="set-vib" type="checkbox"> Vibrations</label>
+          <label>Volume <input id="set-vol" type="range" min="0" max="1" step="0.05"></label>
+        </div>
+        <p class="fineprint">Déplacez les commandes : activez le mode édition, puis glissez joystick, attaque, esquive et interaction.</p>
+        <div class="btn-row">
+          <button id="btn-edit-ctrls" class="btn" type="button">Éditer les commandes</button>
+          <button id="btn-reset-ctrls" class="btn ghost" type="button">Réinitialiser</button>
+          <button id="btn-settings-back" class="btn primary" type="button">Retour</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-shop" class="overlay hidden">
+      <div class="panel wide">
+        <p class="kicker">Boutique cosmétique</p>
+        <h2>Apparences</h2>
+        <p class="lede">Les cosmétiques ne changent pas les combats et ne bloquent aucune salle.</p>
+        <div id="shop-list" class="cards"></div>
+        <button id="btn-shop-back" class="btn primary" type="button">Retour</button>
+      </div>
+    </section>
+
+    <section id="screen-privacy" class="overlay hidden">
+      <div class="panel wide privacy">
+        <p class="kicker">Confidentialité</p>
+        <h2>Politique de cette version web</h2>
+        <div class="privacy-body">
+          <p>Jeu web, sans compte, sans serveur et sans réseau publicitaire réel.</p>
+          <p>Stockage local uniquement : progression, statistiques, pièces, paramètres, cosmétiques, compteurs de vidéos simulées et identifiants déjà crédités. Effacer les données du site supprime la sauvegarde.</p>
+          <p>Les vidéos récompensées sont une simulation locale d’environ 30 secondes. Elles ne diffusent pas de publicité et ne contactent aucun serveur.</p>
+        </div>
+        <button id="btn-privacy-back" class="btn primary" type="button">Retour</button>
+      </div>
+    </section>
+
+    <section id="screen-ad" class="overlay hidden">
+      <div class="panel">
+        <p class="kicker">Offre facultative</p>
+        <h2 id="ad-title">Vidéo récompensée</h2>
+        <p id="ad-copy">Regarder une vidéo d’environ 30 s pour obtenir la récompense.</p>
+        <p id="ad-meta" class="fineprint"></p>
+        <div id="ad-offer-actions" class="btn-col">
+          <button id="btn-ad-watch" class="btn primary" type="button">Regarder la vidéo</button>
+          <button id="btn-ad-decline" class="btn" type="button">Refuser</button>
+        </div>
+        <div id="ad-play-actions" class="hidden">
+          <div class="ad-sim">
+            <div class="ad-sim-bar"><div id="ad-sim-fill"></div></div>
+            <p id="ad-sim-time">30 s</p>
+            <p class="fineprint">Simulation locale — aucune publicité réelle n’est diffusée.</p>
+          </div>
+          <button id="btn-ad-interrupt" class="btn danger" type="button">Interrompre</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+    <div id="edit-banner" class="edit-banner hidden">Mode édition : glissez les commandes, puis validez dans Paramètres.</div>
+  </div>
+
+  <script>
+const KEY = "rogue-protocol-save-v1";
+
+const DEFAULT_SETTINGS = {
+  sensitivity: 1,
+  deadzone: 0.12,
+  aimAssist: 0.45,
+  hudOpacity: 1,
+  hudSize: 1,
+  ctrlOpacity: 0.92,
+  ctrlSize: 1,
+  graphics: "med",
+  vibration: true,
+  volume: 0.7,
+  controls: {
+    joy: { x: 18, y: 18 },
+    attack: { x: 22, y: 22 },
+    dodge: { x: 140, y: 36 },
+    context: { x: 22, y: 58 },
+  },
+};
+
+const COSMETICS = [
+  { id: "cyan", name: "Combinaison cyan", price: 0, color: "#5ce1ff" },
+  { id: "ambre", name: "Visière ambre", price: 40, color: "#ffbf5a" },
+  { id: "violet", name: "Liseré violet", price: 70, color: "#c084fc" },
+  { id: "blanc", name: "Blindage blanc", price: 90, color: "#f2f7ff" },
+];
+
+function todayStamp() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function defaultSave() {
+  return {
+    coins: 0,
+    bestRoom: 0,
+    runs: 0,
+    wins: 0,
+    kills: 0,
+    tutorialDone: false,
+    cosmeticsOwned: ["cyan"],
+    cosmetic: "cyan",
+    settings: structuredClone(DEFAULT_SETTINGS),
+    daily: {
+      stamp: todayStamp(),
+      freeRuns: 3,
+      adsWatched: 0,
+      lastAdAt: 0,
+      dailyClaimed: false,
+    },
+    creditedViews: [],
+  };
+}
+
+function refreshDaily(data) {
+  const stamp = todayStamp();
+  if (!data.daily || data.daily.stamp !== stamp) {
+    data.daily = {
+      stamp,
+      freeRuns: 3,
+      adsWatched: 0,
+      lastAdAt: 0,
+      dailyClaimed: false,
+    };
+  }
+  return data;
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return defaultSave();
+    const parsed = JSON.parse(raw);
+    const base = defaultSave();
+    const merged = {
+      ...base,
+      ...parsed,
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      daily: { ...base.daily, ...(parsed.daily || {}) },
+      creditedViews: Array.isArray(parsed.creditedViews) ? parsed.creditedViews.slice(-80) : [],
+      cosmeticsOwned: Array.isArray(parsed.cosmeticsOwned) ? parsed.cosmeticsOwned : ["cyan"],
+    };
+    merged.settings.controls = {
+      ...base.settings.controls,
+      ...((parsed.settings && parsed.settings.controls) || {}),
+    };
+    return refreshDaily(merged);
+  } catch {
+    return defaultSave();
+  }
+}
+
+function writeSave(data) {
+  refreshDaily(data);
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+function applySettingsCss(settings) {
+  const root = document.documentElement;
+  root.style.setProperty("--hud-op", String(settings.hudOpacity));
+  root.style.setProperty("--hud-sz", String(settings.hudSize));
+  root.style.setProperty("--ctrl-op", String(settings.ctrlOpacity));
+  root.style.setProperty("--ctrl-sz", String(settings.ctrlSize));
+}
+
+
+const AD_DURATION_MS = 30000;
+const AD_DAILY_CAP = 6;
+const AD_MIN_DELAY_MS = 20000;
+
+const PLACEMENTS = {
+  extra_run: {
+    title: "Run supplémentaire",
+    reward: "Démarrer une run bonus avec 15 pièces.",
+    decline: "Continuer sans bonus",
+  },
+  second_chance: {
+    title: "Seconde chance",
+    reward: "Reprendre une fois avec 35 points de santé.",
+    decline: "Voir le résultat",
+  },
+  double_coins: {
+    title: "Bonus de fin de run",
+    reward: "Doubler les pièces gagnées pendant cette run.",
+    decline: "Continuer sans bonus",
+  },
+  daily: {
+    title: "Récompense quotidienne",
+    reward: "Recevoir 25 pièces.",
+    decline: "Plus tard",
+  },
+};
+
+function uid() {
+  return `view_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function adAvailability(save, now = Date.now()) {
+  if (save.daily.adsWatched >= AD_DAILY_CAP) {
+    return { ok: false, reason: "Plafond quotidien atteint. Revenez plus tard ou continuez sans bonus." };
+  }
+  if (save.daily.lastAdAt && now - save.daily.lastAdAt < AD_MIN_DELAY_MS) {
+    const wait = Math.ceil((AD_MIN_DELAY_MS - (now - save.daily.lastAdAt)) / 1000);
+    return { ok: false, reason: `Délai minimum entre deux vidéos : encore ${wait} s. Vous pouvez continuer sans bonus.` };
+  }
+  return { ok: true, reason: "" };
+}
+
+function createAdSession(placement) {
+  return {
+    id: uid(),
+    placement,
+    startedAt: 0,
+    completed: false,
+    interrupted: false,
+    credited: false,
+  };
+}
+
+function creditView(save, session) {
+  if (!session || session.credited) return { ok: false, reason: "already" };
+  if (!session.completed || session.interrupted) return { ok: false, reason: "incomplete" };
+  if (save.creditedViews.includes(session.id)) return { ok: false, reason: "duplicate" };
+  save.creditedViews.push(session.id);
+  save.daily.adsWatched += 1;
+  save.daily.lastAdAt = Date.now();
+  session.credited = true;
+  writeSave(save);
+  return { ok: true };
+}
+
+let ctx = null;
+
+function ac() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+
+function beep(freq, dur, type, volume, gainValue) {
+  if (volume <= 0) return;
+  try {
+    const audio = ac();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type || "square";
+    osc.frequency.value = freq;
+    gain.gain.value = (gainValue ?? 0.05) * volume;
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    osc.stop(audio.currentTime + dur);
+  } catch {
+    /* audio optional */
+  }
+}
+
+const sfx = {
+  shoot: (v) => beep(420, 0.07, "square", v, 0.04),
+  hit: (v) => beep(180, 0.09, "sawtooth", v, 0.05),
+  dodge: (v) => beep(620, 0.08, "triangle", v, 0.04),
+  hurt: (v) => beep(110, 0.16, "sawtooth", v, 0.06),
+  pickup: (v) => beep(760, 0.12, "triangle", v, 0.05),
+  ui: (v) => beep(520, 0.05, "square", v, 0.03),
+  win: (v) => beep(660, 0.2, "triangle", v, 0.05),
+  lose: (v) => beep(90, 0.28, "sawtooth", v, 0.06),
+};
+
+
+
+const WEAPONS = {
+  pistol: { id: "pistol", name: "Pistolet", mag: 12, reserve: 48, rate: 0.22, speed: 520, dmg: 16, spread: 0.04, auto: false, pellets: 1, reload: 0.85 },
+  shotgun: { id: "shotgun", name: "Fusil à pompe", mag: 6, reserve: 24, rate: 0.55, speed: 460, dmg: 11, spread: 0.22, auto: false, pellets: 5, reload: 1.15 },
+  smg: { id: "smg", name: "Mitraillette", mag: 28, reserve: 84, rate: 0.08, speed: 560, dmg: 9, spread: 0.1, auto: true, pellets: 1, reload: 1.05 },
+};
+
+const REWARDS = [
+  { id: "hp", title: "Blindage", text: "+25 santé max et soin." },
+  { id: "dmg", title: "Munitions perforantes", text: "+20 % de dégâts." },
+  { id: "rate", title: "Servomoteur", text: "Cadence de tir accrue." },
+  { id: "dodge", title: "Propulseurs", text: "Esquive plus rapide à recharger." },
+  { id: "ammo", title: "Chargeur étendu", text: "Plus de munitions de réserve." },
+  { id: "speed", title: "Servos de course", text: "+12 % de vitesse." },
+  { id: "shotgun", title: "Fusil à pompe", text: "Arme à dispersion, fort impact." },
+  { id: "smg", title: "Mitraillette", text: "Tir automatique tant que le bouton est maintenu." },
+  { id: "heal", title: "Kit médical", text: "Restaure 40 points de santé." },
+];
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function len(x, y) { return Math.hypot(x, y); }
+function norm(x, y) {
+  const l = Math.hypot(x, y) || 1;
+  return { x: x / l, y: y / l };
+}
+function rand(a, b) { return a + Math.random() * (b - a); }
+function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+
+function vibrate(save, ms) {
+  if (save.settings.vibration && navigator.vibrate) navigator.vibrate(ms);
+}
+
+function createGame(canvas, save, hooks) {
+  const ctx = canvas.getContext("2d");
+  const view = { w: 1, h: 1, dpr: 1 };
+  const input = {
+    mx: 0, my: 0, attack: false, dodge: false, context: false,
+  };
+
+  const state = {
+    mode: "menu",
+    tutorial: false,
+    tutoStep: 0,
+    paused: false,
+    roomIndex: 0,
+    roomsTotal: 5,
+    timeScale: 1,
+    cam: { x: 0, y: 0, zoom: 1 },
+    player: null,
+    enemies: [],
+    bullets: [],
+    traps: [],
+    particles: [],
+    pillars: [],
+    room: { w: 920, h: 540 },
+    stats: null,
+    rewardChoices: [],
+    secondChanceUsed: false,
+    pendingDouble: false,
+    runCoins: 0,
+    gfx: save.settings.graphics,
+  };
+
+  function resize() {
+    view.dpr = Math.min(window.devicePixelRatio || 1, save.settings.graphics === "low" ? 1.25 : 2);
+    view.w = window.innerWidth;
+    view.h = window.innerHeight;
+    canvas.width = Math.floor(view.w * view.dpr);
+    canvas.height = Math.floor(view.h * view.dpr);
+    canvas.style.width = `${view.w}px`;
+    canvas.style.height = `${view.h}px`;
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  }
+
+  function playerColor() {
+    return (COSMETICS.find((c) => c.id === save.cosmetic) || COSMETICS[0]).color;
+  }
+
+  function makePlayer() {
+    const w = WEAPONS.pistol;
+    return {
+      x: 120, y: 270, r: 16, hp: 100, maxHp: 100,
+      speed: 210, vx: 0, vy: 0, facing: 0,
+      weapon: { ...w, ammo: w.mag, bag: w.reserve },
+      fireCd: 0, reloadT: 0, dodgeCd: 0, dodgeT: 0, iframe: 0,
+      dmgMul: 1, rateMul: 1, dodgeMul: 1,
+    };
+  }
+
+  function roomSpec(i) {
+    const specs = [
+      { name: "Sas d’entrée", objective: "Éliminer les drones", enemies: [["drone", 3]], traps: [], pillars: 2 },
+      { name: "Couloir laser", objective: "Traverser et nettoyer", enemies: [["drone", 2], ["shooter", 2]], traps: ["laser", "laser"], pillars: 3 },
+      { name: "Atelier", objective: "Détruire les unités", enemies: [["shooter", 2], ["drone", 3]], traps: ["mine", "mine", "mine"], pillars: 3 },
+      { name: "Noyau", objective: "Neutraliser la garde", enemies: [["tank", 1], ["shooter", 2], ["drone", 2]], traps: ["laser", "mine"], pillars: 4 },
+      { name: "Protocole", objective: "Vaincre le gardien", enemies: [["boss", 1], ["shooter", 2]], traps: ["laser", "laser", "mine"], pillars: 3 },
+    ];
+    return specs[i];
+  }
+
+  function spawnEnemy(kind, x, y, roomI) {
+    const scale = 1 + roomI * 0.12;
+    const base = {
+      drone: { r: 15, hp: 34, speed: 92, dmg: 10, score: 8, color: "#ff7a59" },
+      shooter: { r: 15, hp: 30, speed: 70, dmg: 8, score: 10, color: "#ffb347" },
+      tank: { r: 22, hp: 90, speed: 48, dmg: 16, score: 18, color: "#ff4d5a" },
+      boss: { r: 28, hp: 220, speed: 58, dmg: 14, score: 40, color: "#ff3355" },
+    }[kind];
+    return {
+      kind, x, y, ...base,
+      hp: Math.round(base.hp * scale),
+      maxHp: Math.round(base.hp * scale),
+      speed: base.speed * (1 + roomI * 0.04),
+      cd: rand(0.4, 1.1),
+      telegraph: 0,
+      aim: 0,
+      alive: true,
+    };
+  }
+
+  function loadRoom(i) {
+    const spec = roomSpec(i);
+    state.roomIndex = i;
+    state.enemies = [];
+    state.bullets = [];
+    state.traps = [];
+    state.particles = [];
+    state.pillars = [];
+    state.room = { w: 920 + i * 20, h: 520 + i * 8, name: spec.name, objective: spec.objective };
+    const p = state.player;
+    p.x = 110;
+    p.y = state.room.h * 0.5;
+    p.vx = 0;
+    p.vy = 0;
+    state.cam.x = p.x;
+    state.cam.y = p.y;
+    for (let n = 0; n < spec.pillars; n += 1) {
+      state.pillars.push({
+        x: rand(260, state.room.w - 180),
+        y: rand(90, state.room.h - 90),
+        r: rand(18, 28),
+      });
+    }
+    spec.enemies.forEach(([kind, count]) => {
+      for (let n = 0; n < count; n += 1) {
+        state.enemies.push(spawnEnemy(kind, rand(state.room.w * 0.45, state.room.w - 80), rand(70, state.room.h - 70), i));
+      }
+    });
+    spec.traps.forEach((kind, idx) => {
+      if (kind === "laser") {
+        state.traps.push({
+          kind, x: 240 + idx * 160, y: 40, w: 10, h: state.room.h - 80,
+          period: 2.4 - i * 0.12, t: idx * 0.6, on: false, telegraph: 0,
+        });
+      } else {
+        state.traps.push({
+          kind, x: rand(280, state.room.w - 140), y: rand(80, state.room.h - 80),
+          r: 16, armed: true, telegraph: 0,
+        });
+      }
+    });
+    hooks.onHud();
+  }
+
+  function startRun({ tutorial = false } = {}) {
+    state.tutorial = tutorial;
+    state.tutoStep = 0;
+    state.paused = false;
+    state.mode = "play";
+    state.secondChanceUsed = false;
+    state.pendingDouble = false;
+    state.runCoins = 0;
+    state.stats = { kills: 0, rooms: 0, damageTaken: 0, shots: 0, started: Date.now() };
+    state.player = makePlayer();
+    state.gfx = save.settings.graphics;
+    if (tutorial) {
+      state.roomIndex = 0;
+      state.enemies = [spawnEnemy("drone", 620, 260, 0)];
+      state.enemies[0].hp = 20;
+      state.enemies[0].speed = 40;
+      state.bullets = [];
+      state.traps = [{ kind: "mine", x: 420, y: 340, r: 16, armed: true, telegraph: 0 }];
+      state.pillars = [];
+      state.particles = [];
+      state.room = { w: 860, h: 500, name: "Simulateur", objective: "Suivre le tutoriel" };
+      state.cam.x = state.player.x;
+      state.cam.y = state.player.y;
+      hooks.onTutorial(0);
+    } else {
+      loadRoom(0);
+    }
+    hooks.onHud();
+  }
+
+  function blocked(x, y, r) {
+    const m = 28;
+    if (x < m + r || y < m + r || x > state.room.w - m - r || y > state.room.h - m - r) return true;
+    return state.pillars.some((p) => len(x - p.x, y - p.y) < r + p.r);
+  }
+
+  function moveBody(body, dx, dy) {
+    const nx = body.x + dx;
+    const ny = body.y + dy;
+    if (!blocked(nx, body.y, body.r)) body.x = nx;
+    if (!blocked(body.x, ny, body.r)) body.y = ny;
+  }
+
+  function nearestEnemy(from, maxDist) {
+    let best = null;
+    let bestD = maxDist;
+    state.enemies.forEach((e) => {
+      if (!e.alive) return;
+      const d = len(e.x - from.x, e.y - from.y);
+      if (d < bestD) { bestD = d; best = e; }
+    });
+    return best;
+  }
+
+  function spawnParticles(x, y, color, n) {
+    if (state.gfx === "low") n = Math.min(n, 3);
+    for (let i = 0; i < n; i += 1) {
+      state.particles.push({
+        x, y, vx: rand(-80, 80), vy: rand(-80, 80), life: rand(0.18, 0.4), color,
+      });
+    }
+  }
+
+  function fire() {
+    const p = state.player;
+    if (p.reloadT > 0 || p.fireCd > 0) return;
+    if (p.weapon.ammo <= 0) {
+      if (!p.emptyWarned) {
+        p.emptyWarned = true;
+        hooks.onToast("Chargeur vide — rechargez");
+      }
+      return;
+    }
+    p.emptyWarned = false;
+    p.weapon.ammo -= 1;
+    p.fireCd = p.weapon.rate / p.rateMul;
+    state.stats.shots += 1;
+    let ang = p.facing;
+    const assist = save.settings.aimAssist;
+    if (assist > 0) {
+      const t = nearestEnemy(p, 280);
+      if (t) {
+        const desired = Math.atan2(t.y - p.y, t.x - p.x);
+        let diff = desired - ang;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < 0.7) ang += diff * assist;
+      }
+    }
+    for (let i = 0; i < p.weapon.pellets; i += 1) {
+      const a = ang + rand(-p.weapon.spread, p.weapon.spread);
+      state.bullets.push({
+        x: p.x + Math.cos(a) * 18,
+        y: p.y + Math.sin(a) * 18,
+        vx: Math.cos(a) * p.weapon.speed,
+        vy: Math.sin(a) * p.weapon.speed,
+        r: 3.2,
+        dmg: p.weapon.dmg * p.dmgMul,
+        life: 0.9,
+        friendly: true,
+      });
+    }
+    sfx.shoot(save.settings.volume);
+    hooks.onHud();
+  }
+
+  function tryReload() {
+    const p = state.player;
+    if (p.reloadT > 0) return;
+    if (p.weapon.ammo >= p.weapon.mag || p.weapon.bag <= 0) return;
+    p.reloadT = p.weapon.reload;
+  }
+
+  function hurtPlayer(amount) {
+    const p = state.player;
+    if (p.iframe > 0 || state.mode !== "play") return;
+    p.hp = Math.max(0, p.hp - amount);
+    state.stats.damageTaken += amount;
+    p.iframe = 0.45;
+    sfx.hurt(save.settings.volume);
+    vibrate(save, 30);
+    spawnParticles(p.x, p.y, "#ff4d5a", 8);
+    hooks.onHud();
+    if (p.hp <= 0) lose();
+  }
+
+  function lose() {
+    state.mode = "results";
+    sfx.lose(save.settings.volume);
+    hooks.onLose();
+  }
+
+  function winRoom() {
+    state.stats.rooms = state.roomIndex + 1;
+    save.bestRoom = Math.max(save.bestRoom, state.stats.rooms);
+    if (state.tutorial) {
+      hooks.onTutorial(4);
+      return;
+    }
+    if (state.roomIndex >= state.roomsTotal - 1) {
+      state.mode = "results";
+      sfx.win(save.settings.volume);
+      hooks.onWin();
+      return;
+    }
+    state.mode = "reward";
+    const pool = REWARDS.filter((r) => {
+      if (r.id === "shotgun" && state.player.weapon.id === "shotgun") return false;
+      if (r.id === "smg" && state.player.weapon.id === "smg") return false;
+      return true;
+    });
+    const choices = [];
+    while (choices.length < 3 && pool.length) {
+      const item = pool.splice((Math.random() * pool.length) | 0, 1)[0];
+      choices.push(item);
+    }
+    state.rewardChoices = choices;
+    hooks.onReward(choices);
+  }
+
+  function applyReward(id) {
+    const p = state.player;
+    if (id === "hp") { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 25); }
+    if (id === "dmg") p.dmgMul += 0.2;
+    if (id === "rate") p.rateMul += 0.18;
+    if (id === "dodge") p.dodgeMul += 0.22;
+    if (id === "ammo") p.weapon.bag += 24;
+    if (id === "speed") p.speed *= 1.12;
+    if (id === "heal") p.hp = Math.min(p.maxHp, p.hp + 40);
+    if (id === "shotgun" || id === "smg") {
+      const w = WEAPONS[id];
+      p.weapon = { ...w, ammo: w.mag, bag: w.reserve + 12 };
+    }
+    sfx.pickup(save.settings.volume);
+    state.mode = "play";
+    loadRoom(state.roomIndex + 1);
+  }
+
+  function update(dtReal) {
+    if (state.mode !== "play" || state.paused) return;
+    const p = state.player;
+    const sens = save.settings.sensitivity;
+    let mx = input.mx;
+    let my = input.my;
+    const mag = len(mx, my);
+    const dz = save.settings.deadzone;
+    if (mag < dz) { mx = 0; my = 0; }
+    else {
+      const scaled = ((mag - dz) / (1 - dz)) * sens;
+      const n = norm(mx, my);
+      mx = n.x * clamp(scaled, 0, 1.4);
+      my = n.y * clamp(scaled, 0, 1.4);
+    }
+    const speedNow = clamp(len(mx, my), 0, 1);
+    state.timeScale = 0.16 + speedNow * 0.84;
+    const dt = dtReal;
+    const wdt = dtReal * state.timeScale;
+
+    if (input.dodge && p.dodgeCd <= 0) {
+      const dir = speedNow > 0.1 ? norm(mx, my) : { x: Math.cos(p.facing), y: Math.sin(p.facing) };
+      p.dodgeT = 0.16;
+      p.iframe = 0.22;
+      p.dodgeCd = 0.85 / p.dodgeMul;
+      p.vx = dir.x * 520;
+      p.vy = dir.y * 520;
+      sfx.dodge(save.settings.volume);
+      vibrate(save, 12);
+      input.dodge = false;
+    }
+
+    if (p.dodgeT > 0) {
+      p.dodgeT -= dt;
+      moveBody(p, p.vx * dt, p.vy * dt);
+    } else {
+      p.vx = mx * p.speed;
+      p.vy = my * p.speed;
+      moveBody(p, p.vx * dt, p.vy * dt);
+    }
+    if (speedNow > 0.08) p.facing = Math.atan2(my, mx);
+    else {
+      const t = nearestEnemy(p, 340);
+      if (t) p.facing = Math.atan2(t.y - p.y, t.x - p.x);
+    }
+
+    p.fireCd = Math.max(0, p.fireCd - dt);
+    p.dodgeCd = Math.max(0, p.dodgeCd - dt);
+    p.iframe = Math.max(0, p.iframe - dt);
+    if (p.reloadT > 0) {
+      p.reloadT -= dt;
+      if (p.reloadT <= 0) {
+        const need = p.weapon.mag - p.weapon.ammo;
+        const take = Math.min(need, p.weapon.bag);
+        p.weapon.ammo += take;
+        p.weapon.bag -= take;
+        hooks.onHud();
+      }
+    }
+    if (input.context) {
+      tryReload();
+      input.context = false;
+    }
+    if (input.attack && (p.weapon.auto || p.fireCd <= 0)) fire();
+
+    state.enemies.forEach((e) => {
+      if (!e.alive) return;
+      e.cd -= wdt;
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const dist = len(dx, dy) || 1;
+      if (e.kind === "drone" || e.kind === "tank" || e.kind === "boss") {
+        if (e.telegraph > 0) {
+          e.telegraph -= wdt;
+          if (e.telegraph <= 0) {
+            if (dist < e.r + p.r + (e.kind === "tank" ? 28 : 18)) hurtPlayer(e.dmg);
+            spawnParticles(e.x, e.y, "#ff4d5a", 6);
+            e.cd = e.kind === "boss" ? 1.1 : 1.35;
+          }
+        } else {
+          moveBody(e, (dx / dist) * e.speed * wdt, (dy / dist) * e.speed * wdt);
+          if (dist < e.r + p.r + 26 && e.cd <= 0) e.telegraph = e.kind === "boss" ? 0.55 : 0.7;
+        }
+        if (e.kind === "boss" && e.cd <= 0 && e.telegraph <= 0 && dist > 80) {
+          const a = Math.atan2(dy, dx);
+          state.bullets.push({
+            x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240,
+            r: 5, dmg: e.dmg, life: 2.2, friendly: false,
+          });
+          e.cd = 1.3;
+        }
+      } else if (e.kind === "shooter") {
+        const desired = 210;
+        const dir = dist > desired ? 1 : -0.6;
+        moveBody(e, (dx / dist) * e.speed * dir * wdt, (dy / dist) * e.speed * dir * wdt);
+        e.aim = Math.atan2(dy, dx);
+        if (e.telegraph > 0) {
+          e.telegraph -= wdt;
+          if (e.telegraph <= 0) {
+            state.bullets.push({
+              x: e.x, y: e.y,
+              vx: Math.cos(e.aim) * 280, vy: Math.sin(e.aim) * 280,
+              r: 4.5, dmg: e.dmg, life: 2, friendly: false,
+            });
+            e.cd = 1.45;
+          }
+        } else if (e.cd <= 0) e.telegraph = 0.65;
+      }
+    });
+
+    state.traps.forEach((tr) => {
+      if (tr.kind === "laser") {
+        tr.t += wdt;
+        const cycle = tr.t % tr.period;
+        tr.telegraph = cycle > tr.period - 0.7 && cycle < tr.period - 0.28 ? 1 : 0;
+        tr.on = cycle >= tr.period - 0.28;
+        if (tr.on && p.x > tr.x - 10 && p.x < tr.x + 18 && p.y > tr.y && p.y < tr.y + tr.h) hurtPlayer(12);
+      } else if (tr.armed) {
+        const d = len(p.x - tr.x, p.y - tr.y);
+        tr.telegraph = d < 54 ? 1 : 0;
+        if (d < tr.r + p.r + 4) {
+          tr.armed = false;
+          hurtPlayer(18);
+          spawnParticles(tr.x, tr.y, "#ff4d5a", 10);
+        }
+      }
+    });
+
+    state.bullets.forEach((b) => {
+      b.life -= b.friendly ? dt : wdt;
+      const step = b.friendly ? dt : wdt;
+      b.x += b.vx * step;
+      b.y += b.vy * step;
+      if (blocked(b.x, b.y, b.r)) b.life = 0;
+      if (b.friendly) {
+        state.enemies.forEach((e) => {
+          if (!e.alive) return;
+          if (len(b.x - e.x, b.y - e.y) < e.r + b.r) {
+            e.hp -= b.dmg;
+            b.life = 0;
+            sfx.hit(save.settings.volume);
+            spawnParticles(e.x, e.y, "#5ce1ff", 5);
+            if (e.hp <= 0) {
+              e.alive = false;
+              state.stats.kills += 1;
+              state.runCoins += e.score;
+              spawnParticles(e.x, e.y, e.color, 10);
+            }
+          }
+        });
+      } else if (len(b.x - p.x, b.y - p.y) < p.r + b.r) {
+        b.life = 0;
+        hurtPlayer(b.dmg);
+      }
+    });
+    state.bullets = state.bullets.filter((b) => b.life > 0);
+    state.particles.forEach((pt) => {
+      pt.life -= dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    });
+    state.particles = state.particles.filter((pt) => pt.life > 0);
+
+    state.cam.x += (p.x - state.cam.x) * 0.12;
+    state.cam.y += (p.y - state.cam.y) * 0.12;
+
+    if (state.enemies.every((e) => !e.alive) && state.mode === "play") winRoom();
+    hooks.onHud();
+  }
+
+  function project(x, y, z) {
+    const room = state.room;
+    const zoom = Math.min((view.w - 20) / room.w, (view.h - 36) / (room.h * 0.62));
+    state.cam.zoom = zoom;
+    const look = 0.18;
+    const cx = room.w * 0.5 + (state.player.x - room.w * 0.5) * look;
+    const cy = room.h * 0.5 + (state.player.y - room.h * 0.5) * look;
+    return {
+      x: view.w * 0.5 + (x - cx) * zoom,
+      y: view.h * 0.52 + (y - cy) * zoom * 0.62 - z * zoom,
+    };
+  }
+
+  function drawShadow(x, y, r) {
+    const p = project(x, y, 0);
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 6, r * state.cam.zoom * 1.1, r * state.cam.zoom * 0.45, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fill();
+  }
+
+  function drawBody(x, y, r, h, color, facing) {
+    drawShadow(x, y, r);
+    const base = project(x, y, 0);
+    const top = project(x, y, h);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y, r * state.cam.zoom, r * state.cam.zoom * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(base.x - r * state.cam.zoom * 0.7, top.y, r * state.cam.zoom * 1.4, base.y - top.y);
+    ctx.beginPath();
+    ctx.ellipse(top.x, top.y, r * state.cam.zoom * 0.72, r * state.cam.zoom * 0.4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#0b1220";
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(top.x, top.y);
+    ctx.lineTo(top.x + Math.cos(facing) * 18, top.y + Math.sin(facing) * 10);
+    ctx.stroke();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, view.w, view.h);
+    const g = ctx.createLinearGradient(0, 0, 0, view.h);
+    g.addColorStop(0, "#0a1220");
+    g.addColorStop(1, "#05080e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, view.w, view.h);
+
+    if (!state.player || state.mode === "menu") {
+      ctx.fillStyle = "rgba(92,225,255,0.08)";
+      for (let i = 0; i < 8; i += 1) ctx.fillRect(40 + i * 90, 80 + (i % 3) * 40, 50, 8);
+      return;
+    }
+
+    const room = state.room;
+    ctx.strokeStyle = "rgba(92,225,255,0.18)";
+    ctx.lineWidth = 1;
+    for (let x = 40; x < room.w; x += 40) {
+      const a = project(x, 30, 0);
+      const b = project(x, room.h - 30, 0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (let y = 40; y < room.h; y += 40) {
+      const a = project(30, y, 0);
+      const b = project(room.w - 30, y, 0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    const corners = [[28, 28], [room.w - 28, 28], [room.w - 28, room.h - 28], [28, room.h - 28]].map(([x, y]) => project(x, y, 0));
+    ctx.strokeStyle = "rgba(92,225,255,0.55)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x, corners[0].y);
+    corners.slice(1).forEach((c) => ctx.lineTo(c.x, c.y));
+    ctx.closePath();
+    ctx.stroke();
+
+    state.pillars.forEach((p) => drawBody(p.x, p.y, p.r, 34, "#243044", 0));
+
+    state.traps.forEach((tr) => {
+      if (tr.kind === "laser") {
+        const a = project(tr.x, tr.y, 0);
+        const b = project(tr.x, tr.y + tr.h, 0);
+        ctx.strokeStyle = tr.on ? "#ff4d5a" : tr.telegraph ? "rgba(255,77,90,0.7)" : "rgba(255,77,90,0.18)";
+        ctx.lineWidth = tr.on ? 4 : 2;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      } else if (tr.armed) {
+        const p = project(tr.x, tr.y, 0);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (tr.telegraph ? 22 : 12) * state.cam.zoom, 0, Math.PI * 2);
+        ctx.strokeStyle = tr.telegraph ? "#ff4d5a" : "rgba(255,77,90,0.45)";
+        ctx.stroke();
+      }
+    });
+
+    const drawables = [];
+    state.enemies.forEach((e) => { if (e.alive) drawables.push({ y: e.y, draw: () => {
+      if (e.telegraph > 0) {
+        const p = project(e.x, e.y, 0);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (e.r + 22) * state.cam.zoom, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,77,90,0.9)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        if (e.kind === "shooter") {
+          const a = project(e.x, e.y, 8);
+          const b = project(e.x + Math.cos(e.aim) * 180, e.y + Math.sin(e.aim) * 180, 8);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+      drawBody(e.x, e.y, e.r, e.kind === "boss" ? 36 : 22, e.color, Math.atan2(state.player.y - e.y, state.player.x - e.x));
+      const hp = project(e.x, e.y, 40);
+      ctx.fillStyle = "#1a1014";
+      ctx.fillRect(hp.x - 16, hp.y, 32, 4);
+      ctx.fillStyle = "#ff4d5a";
+      ctx.fillRect(hp.x - 16, hp.y, 32 * (e.hp / e.maxHp), 4);
+    } }); });
+    drawables.push({ y: state.player.y, draw: () => {
+      if (state.player.iframe > 0) ctx.globalAlpha = 0.55;
+      drawBody(state.player.x, state.player.y, state.player.r, 26, playerColor(), state.player.facing);
+      ctx.globalAlpha = 1;
+    } });
+    drawables.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
+
+    state.bullets.forEach((b) => {
+      const p = project(b.x, b.y, 12);
+      ctx.fillStyle = b.friendly ? "#9af0ff" : "#ff6b76";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, b.r * state.cam.zoom, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    if (state.gfx !== "low") {
+      state.particles.forEach((pt) => {
+        const p = project(pt.x, pt.y, 10);
+        ctx.globalAlpha = clamp(pt.life * 3, 0, 1);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(p.x, p.y, 3, 3);
+        ctx.globalAlpha = 1;
+      });
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+  requestAnimationFrame(loop);
+
+  return {
+    state,
+    input,
+    startRun,
+    applyReward,
+    tryReload,
+    setPaused(v) { state.paused = v; },
+    resumeAfterSecondChance() {
+      state.player.hp = 35;
+      state.player.iframe = 1.2;
+      state.mode = "play";
+      state.secondChanceUsed = true;
+    },
+    contextLabel() {
+      const p = state.player;
+      if (!p) return "";
+      if (p.reloadT > 0) return "Recharge…";
+      if (p.weapon.ammo < p.weapon.mag && p.weapon.bag > 0) return "Recharger";
+      return "";
+    },
+    danger() {
+      return state.enemies.some((e) => e.alive && e.telegraph > 0) || state.traps.some((t) => t.telegraph);
+    },
+    snapshot() {
+      return {
+        roomIndex: state.roomIndex,
+        roomsTotal: state.roomsTotal,
+        room: state.room,
+        player: state.player,
+        timeScale: state.timeScale,
+        stats: state.stats,
+        runCoins: state.runCoins,
+        tutorial: state.tutorial,
+        secondChanceUsed: state.secondChanceUsed,
+      };
+    },
+  };
+}
+
+
+
+
+const save = loadSave();
+applySettingsCss(save.settings);
+
+const $ = (id) => document.getElementById(id);
+const screens = {
+  menu: $("screen-menu"),
+  tutorial: $("screen-tutorial"),
+  pause: $("screen-pause"),
+  reward: $("screen-reward"),
+  results: $("screen-results"),
+  settings: $("screen-settings"),
+  shop: $("screen-shop"),
+  privacy: $("screen-privacy"),
+  ad: $("screen-ad"),
+};
+
+let game;
+let settingsFrom = "menu";
+let editingControls = false;
+let adSession = null;
+let adTimer = 0;
+let adTick = 0;
+let adOnDone = null;
+let adOnDecline = null;
+let pendingRunBonus = 0;
+let lastResult = null;
+let toastTimer = 0;
+
+function show(name) {
+  Object.entries(screens).forEach(([key, el]) => {
+    if (key === "tutorial" && name !== "tutorial" && game && game.state.tutorial && game.state.mode === "play") return;
+    el.classList.add("hidden");
+  });
+  if (name && screens[name]) screens[name].classList.remove("hidden");
+}
+
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+}
+
+function persist() { writeSave(save); }
+
+function refreshMenu() {
+  $("menu-coins").textContent = `${save.coins} pièces`;
+  $("menu-best").textContent = `Meilleure salle : ${save.bestRoom}`;
+  $("menu-runs").textContent = `Runs : ${save.runs}`;
+}
+
+function applyControlLayout() {
+  const c = save.settings.controls;
+  const joy = $("joy-base");
+  joy.style.left = `${c.joy.x}px`;
+  joy.style.bottom = `${c.joy.y}px`;
+  $("btn-attack").style.right = `${c.attack.x}px`;
+  $("btn-attack").style.bottom = `${c.attack.y}px`;
+  $("btn-dodge").style.right = `${c.dodge.x}px`;
+  $("btn-dodge").style.bottom = `${c.dodge.y}px`;
+  $("btn-context").style.right = `${c.context.x}px`;
+  $("btn-context").style.top = `${c.context.y}px`;
+}
+
+function setPlayUi(on) {
+  $("hud").classList.toggle("hidden", !on);
+  $("controls").classList.toggle("hidden", !on);
+}
+
+function updateHud() {
+  if (!game) return;
+  const snap = game.snapshot();
+  const p = snap.player;
+  if (!p) return;
+  $("hp-fill").style.width = `${(p.hp / p.maxHp) * 100}%`;
+  $("hp-text").textContent = `${Math.ceil(p.hp)}`;
+  $("weapon-chip").textContent = `${p.weapon.name}  ${p.weapon.ammo}/${p.weapon.bag}`;
+  $("room-label").textContent = snap.tutorial ? "TUTORIEL" : `SALLE ${snap.roomIndex + 1} / ${snap.roomsTotal}`;
+  $("objective-label").textContent = snap.room.objective || "";
+  $("time-label").textContent = `TEMPS ×${snap.timeScale.toFixed(2)}`;
+  $("danger-label").classList.toggle("hidden", !game.danger());
+  const ctxLabel = game.contextLabel();
+  $("btn-context").classList.toggle("hidden", !ctxLabel);
+  $("btn-context").textContent = ctxLabel || "Recharger";
+}
+
+const TUTO = [
+  { title: "Déplacement", text: "Glissez le joystick en bas à gauche pour vous déplacer. Le rythme du monde suit votre vitesse." },
+  { title: "Attaque", text: "Maintenez Attaque en bas à droite. L’aide à la visée peut être réglée dans Paramètres." },
+  { title: "Esquive", text: "Touchez Esquive pour un dash dans la direction du déplacement, avec une courte invulnérabilité." },
+  { title: "Rechargement", text: "Quand le chargeur n’est plus plein, le bouton Recharger apparaît en haut à droite." },
+  { title: "Récompenses", text: "Après chaque salle, choisissez une carte. Les vidéos bonus restent facultatives et hors combat." },
+];
+
+function showTutorialStep(step) {
+  const item = TUTO[Math.min(step, TUTO.length - 1)];
+  $("tuto-title").textContent = item.title;
+  $("tuto-text").textContent = item.text;
+  show("tutorial");
+}
+
+function finishRun(won) {
+  const snap = game.snapshot();
+  const coins = snap.runCoins + (won ? 30 : 8) + pendingRunBonus;
+  pendingRunBonus = 0;
+  save.runs += 1;
+  save.kills += snap.stats.kills;
+  if (won) save.wins += 1;
+  save.bestRoom = Math.max(save.bestRoom, snap.stats.rooms);
+  save.coins += coins;
+  persist();
+  $("toast").classList.add("hidden");
+  lastResult = { won, coins, doubled: false, stats: snap.stats, secondChanceUsed: snap.secondChanceUsed };
+  $("result-kicker").textContent = won ? "Protocole rétabli" : "Signal perdu";
+  $("result-title").textContent = won ? "Victoire" : "Défaite";
+  $("result-stats").innerHTML = `
+    <li>Salles : ${snap.stats.rooms}</li>
+    <li>Éliminations : ${snap.stats.kills}</li>
+    <li>Dégâts subis : ${Math.round(snap.stats.damageTaken)}</li>
+    <li>Pièces : ${coins}</li>
+  `;
+  const offers = $("result-offers");
+  offers.innerHTML = "";
+  if (!won && !snap.secondChanceUsed) {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.type = "button";
+    b.textContent = "Seconde chance (vidéo facultative)";
+    b.onclick = () => offerAd("second_chance", () => {
+      game.resumeAfterSecondChance();
+      setPlayUi(true);
+      show(null);
+      b.remove();
+    }, () => {});
+    offers.appendChild(b);
+  }
+  const d = document.createElement("button");
+  d.className = "btn";
+  d.type = "button";
+  d.id = "btn-double-coins";
+  d.textContent = "Doubler les pièces (vidéo facultative)";
+  d.onclick = () => offerAd("double_coins", () => {
+    if (!lastResult.doubled) {
+      save.coins += lastResult.coins;
+      lastResult.doubled = true;
+      persist();
+      toast(`Pièces doublées : +${lastResult.coins}`);
+      refreshMenu();
+      d.remove();
+    }
+  }, () => {});
+  offers.appendChild(d);
+  setPlayUi(false);
+  show("results");
+}
+
+function startPlay(tutorial) {
+  screens.menu.classList.add("hidden");
+  show(null);
+  setPlayUi(true);
+  game.startRun({ tutorial });
+  if (tutorial) showTutorialStep(0);
+}
+
+function tryStartRun() {
+  if (save.daily.freeRuns > 0) {
+    save.daily.freeRuns -= 1;
+    persist();
+    startPlay(false);
+    return;
+  }
+  offerAd("extra_run", () => {
+    pendingRunBonus = 15;
+    startPlay(false);
+  }, () => {
+    startPlay(false);
+  });
+}
+
+function offerAd(placement, onReward, onDecline) {
+  const meta = PLACEMENTS[placement];
+  const avail = adAvailability(save);
+  adSession = createAdSession(placement);
+  adOnDone = onReward;
+  adOnDecline = onDecline;
+  $("ad-title").textContent = meta.title;
+  $("ad-copy").textContent = avail.ok
+    ? `Regarder une vidéo d’environ 30 s pour : ${meta.reward}`
+    : avail.reason;
+  $("ad-meta").textContent = avail.ok
+    ? "Durée approximative : 30 secondes. Simulation locale, aucune publicité réelle."
+    : "Aucune vidéo disponible. La partie continue sans bonus.";
+  $("btn-ad-watch").classList.toggle("hidden", !avail.ok);
+  $("btn-ad-decline").textContent = avail.ok ? "Refuser" : meta.decline;
+  $("ad-offer-actions").classList.remove("hidden");
+  $("ad-play-actions").classList.add("hidden");
+  $("toast").classList.add("hidden");
+  show("ad");
+}
+
+function stopAdTimers() {
+  clearTimeout(adTimer);
+  clearInterval(adTick);
+}
+
+function finishAd(completed) {
+  stopAdTimers();
+  if (!adSession) return;
+  adSession.completed = completed;
+  adSession.interrupted = !completed;
+  const placement = adSession.placement;
+  if (completed) {
+    const credited = creditView(save, adSession);
+    if (credited.ok) {
+      persist();
+      toast("Récompense accordée.");
+      if (adOnDone) adOnDone();
+    } else {
+      toast("Cette vue a déjà été créditée ou n’est pas valide.");
+    }
+  } else {
+    toast("Vidéo interrompue : aucune récompense.");
+    if (adOnDecline) adOnDecline();
+  }
+  adSession = null;
+  if (game && game.state.mode === "play") {
+    setPlayUi(true);
+    show(null);
+  } else if (game && game.state.mode === "results") {
+    show("results");
+  } else if (placement === "daily") {
+    refreshMenu();
+    show("menu");
+  } else {
+    show(null);
+  }
+}
+
+function beginSimulatedAd() {
+  const avail = adAvailability(save);
+  if (!avail.ok) {
+    toast(avail.reason);
+    return;
+  }
+  if (!adSession) adSession = createAdSession("unknown");
+  adSession.startedAt = Date.now();
+  $("ad-offer-actions").classList.add("hidden");
+  $("ad-play-actions").classList.remove("hidden");
+  const start = Date.now();
+  const fill = $("ad-sim-fill");
+  const label = $("ad-sim-time");
+  adTick = setInterval(() => {
+    const t = Date.now() - start;
+    const left = Math.max(0, Math.ceil((AD_DURATION_MS - t) / 1000));
+    fill.style.width = `${Math.min(100, (t / AD_DURATION_MS) * 100)}%`;
+    label.textContent = `${left} s`;
+  }, 200);
+  adTimer = setTimeout(() => finishAd(true), AD_DURATION_MS);
+}
+
+function bindHold(el, on, off) {
+  const start = (e) => { e.preventDefault(); on(); };
+  const end = (e) => { e.preventDefault(); off(); };
+  el.addEventListener("pointerdown", start);
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("pointerleave", end);
+}
+
+function bindJoystick() {
+  const zone = $("joy-zone");
+  const base = $("joy-base");
+  const knob = $("joy-knob");
+  let pid = null;
+  const setKnob = (dx, dy) => {
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  };
+  const handle = (e) => {
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const max = rect.width * 0.42;
+    const m = Math.hypot(dx, dy);
+    if (m > max) { dx = (dx / m) * max; dy = (dy / m) * max; }
+    setKnob(dx, dy);
+    game.input.mx = dx / max;
+    game.input.my = dy / max;
+  };
+  zone.addEventListener("pointerdown", (e) => {
+    if (editingControls) return;
+    pid = e.pointerId;
+    zone.setPointerCapture(pid);
+    handle(e);
+  });
+  zone.addEventListener("pointermove", (e) => {
+    if (pid === e.pointerId) handle(e);
+  });
+  const clear = (e) => {
+    if (pid !== e.pointerId) return;
+    pid = null;
+    game.input.mx = 0;
+    game.input.my = 0;
+    setKnob(0, 0);
+  };
+  zone.addEventListener("pointerup", clear);
+  zone.addEventListener("pointercancel", clear);
+}
+
+function enableControlDrag() {
+  const map = [
+    [$("joy-base"), "joy", "left", "bottom"],
+    [$("btn-attack"), "attack", "right", "bottom"],
+    [$("btn-dodge"), "dodge", "right", "bottom"],
+    [$("btn-context"), "context", "right", "top"],
+  ];
+  map.forEach(([el, key, ax, ay]) => {
+    el.addEventListener("pointerdown", (e) => {
+      if (!editingControls) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const orig = { ...save.settings.controls[key] };
+      const move = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        save.settings.controls[key][ax === "left" ? "x" : "x"] = Math.max(8, orig.x + (ax === "right" ? -dx : dx));
+        if (ay === "bottom") save.settings.controls[key].y = Math.max(8, orig.y - dy);
+        else save.settings.controls[key].y = Math.max(8, orig.y + dy);
+        applyControlLayout();
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        persist();
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+  });
+}
+
+function fillSettings() {
+  const s = save.settings;
+  $("set-sens").value = s.sensitivity;
+  $("set-dead").value = s.deadzone;
+  $("set-aim").value = s.aimAssist;
+  $("set-hud-op").value = s.hudOpacity;
+  $("set-hud-sz").value = s.hudSize;
+  $("set-ctrl-op").value = s.ctrlOpacity;
+  $("set-ctrl-sz").value = s.ctrlSize;
+  $("set-gfx").value = s.graphics;
+  $("set-vib").checked = s.vibration;
+  $("set-vol").value = s.volume;
+}
+
+function readSettings() {
+  const s = save.settings;
+  s.sensitivity = Number($("set-sens").value);
+  s.deadzone = Number($("set-dead").value);
+  s.aimAssist = Number($("set-aim").value);
+  s.hudOpacity = Number($("set-hud-op").value);
+  s.hudSize = Number($("set-hud-sz").value);
+  s.ctrlOpacity = Number($("set-ctrl-op").value);
+  s.ctrlSize = Number($("set-ctrl-sz").value);
+  s.graphics = $("set-gfx").value;
+  s.vibration = $("set-vib").checked;
+  s.volume = Number($("set-vol").value);
+  applySettingsCss(s);
+  persist();
+}
+
+function renderShop() {
+  const list = $("shop-list");
+  list.innerHTML = "";
+  COSMETICS.forEach((item) => {
+    const owned = save.cosmeticsOwned.includes(item.id);
+    const btn = document.createElement("button");
+    btn.className = "shop-item";
+    btn.type = "button";
+    btn.innerHTML = `<h3>${item.name}</h3><p>${owned ? (save.cosmetic === item.id ? "Équipé" : "Possédé") : `${item.price} pièces`}</p>`;
+    btn.onclick = () => {
+      if (!owned) {
+        if (save.coins < item.price) { toast("Pas assez de pièces."); return; }
+        save.coins -= item.price;
+        save.cosmeticsOwned.push(item.id);
+      }
+      save.cosmetic = item.id;
+      persist();
+      refreshMenu();
+      renderShop();
+    };
+    list.appendChild(btn);
+  });
+}
+
+function bindUi() {
+  $("btn-play").onclick = () => { sfx.ui(save.settings.volume); tryStartRun(); };
+  $("btn-tutorial").onclick = () => startPlay(true);
+  $("btn-daily").onclick = () => {
+    if (save.daily.dailyClaimed) { toast("Récompense déjà prise aujourd’hui."); return; }
+    offerAd("daily", () => {
+      save.coins += 25;
+      save.daily.dailyClaimed = true;
+      persist();
+      refreshMenu();
+      show("menu");
+    }, () => show("menu"));
+  };
+  $("btn-shop").onclick = () => { renderShop(); show("shop"); };
+  $("btn-settings").onclick = () => { settingsFrom = "menu"; fillSettings(); show("settings"); };
+  $("btn-privacy").onclick = () => show("privacy");
+  $("btn-privacy-back").onclick = () => show("menu");
+  $("btn-shop-back").onclick = () => show("menu");
+  $("btn-settings-back").onclick = () => {
+    readSettings();
+    editingControls = false;
+    document.body.classList.remove("editing");
+    $("edit-banner").classList.add("hidden");
+    $("btn-context").classList.add("hidden");
+    if (settingsFrom === "pause") show("pause");
+    else show("menu");
+  };
+  $("btn-edit-ctrls").onclick = () => {
+    editingControls = true;
+    document.body.classList.add("editing");
+    $("controls").classList.remove("hidden");
+    $("btn-context").classList.remove("hidden");
+    $("edit-banner").classList.remove("hidden");
+    show(null);
+    toast("Glissez les commandes, puis rouvrez Paramètres.");
+  };
+  $("btn-reset-ctrls").onclick = () => {
+    save.settings.controls = structuredClone(DEFAULT_SETTINGS.controls);
+    applyControlLayout();
+    persist();
+  };
+  ["set-sens", "set-dead", "set-aim", "set-hud-op", "set-hud-sz", "set-ctrl-op", "set-ctrl-sz", "set-gfx", "set-vib", "set-vol"]
+    .forEach((id) => { $(id).addEventListener("input", readSettings); });
+
+  $("btn-pause").onclick = () => {
+    if (!game || game.state.mode !== "play") return;
+    game.setPaused(true);
+    show("pause");
+  };
+  $("btn-resume").onclick = () => { game.setPaused(false); show(null); };
+  $("btn-pause-settings").onclick = () => { settingsFrom = "pause"; fillSettings(); show("settings"); };
+  $("btn-quit").onclick = () => {
+    game.state.mode = "menu";
+    setPlayUi(false);
+    refreshMenu();
+    show("menu");
+  };
+  $("btn-restart").onclick = () => tryStartRun();
+  $("btn-results-menu").onclick = () => { refreshMenu(); show("menu"); };
+  $("btn-tuto-skip").onclick = () => {
+    save.tutorialDone = true;
+    persist();
+    game.state.mode = "menu";
+    setPlayUi(false);
+    show("menu");
+  };
+  $("btn-tuto-next").onclick = () => {
+    game.state.tutoStep += 1;
+    if (game.state.tutoStep >= TUTO.length) {
+      save.tutorialDone = true;
+      persist();
+      game.state.mode = "menu";
+      setPlayUi(false);
+      show("menu");
+      toast("Tutoriel terminé.");
+      return;
+    }
+    showTutorialStep(game.state.tutoStep);
+    setPlayUi(true);
+  };
+
+  $("btn-ad-decline").onclick = () => {
+    stopAdTimers();
+    adSession = null;
+    const decline = adOnDecline;
+    if (decline) decline();
+    if (game && game.state.mode === "play") {
+      setPlayUi(true);
+      show(null);
+    } else if (game && game.state.mode === "results") show("results");
+    else { refreshMenu(); show("menu"); }
+  };
+  $("btn-ad-watch").onclick = () => beginSimulatedAd();
+  $("btn-ad-interrupt").onclick = () => finishAd(false);
+
+  bindJoystick();
+  bindHold($("btn-attack"), () => { if (!editingControls) game.input.attack = true; }, () => { game.input.attack = false; });
+  $("btn-dodge").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (!editingControls) game.input.dodge = true;
+  });
+  $("btn-context").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (!editingControls) game.input.context = true;
+  });
+  enableControlDrag();
+
+  window.addEventListener("keydown", (e) => {
+    if (!game) return;
+    if (e.key === "z" || e.key === "w" || e.key === "ArrowUp") game.input.my = -1;
+    if (e.key === "s" || e.key === "ArrowDown") game.input.my = 1;
+    if (e.key === "q" || e.key === "a" || e.key === "ArrowLeft") game.input.mx = -1;
+    if (e.key === "d" || e.key === "ArrowRight") game.input.mx = 1;
+    if (e.key === " ") game.input.attack = true;
+    if (e.key === "Shift") game.input.dodge = true;
+    if (e.key === "r") game.input.context = true;
+    if (e.key === "Escape") $("btn-pause").click();
+  });
+  window.addEventListener("keyup", (e) => {
+    if (!game) return;
+    if (["z", "w", "s", "q", "a", "d", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+      game.input.mx = 0; game.input.my = 0;
+    }
+    if (e.key === " ") game.input.attack = false;
+  });
+}
+
+game = createGame($("view"), save, {
+  onHud: updateHud,
+  onToast: toast,
+  onReward: (choices) => {
+    setPlayUi(false);
+    const root = $("reward-cards");
+    root.innerHTML = "";
+    choices.forEach((c) => {
+      const btn = document.createElement("button");
+      btn.className = "card";
+      btn.type = "button";
+      btn.innerHTML = `<h3>${c.title}</h3><p>${c.text}</p>`;
+      btn.onclick = () => {
+        game.applyReward(c.id);
+        setPlayUi(true);
+        show(null);
+      };
+      root.appendChild(btn);
+    });
+    show("reward");
+  },
+  onWin: () => finishRun(true),
+  onLose: () => finishRun(false),
+  onTutorial: (step) => {
+    game.state.tutoStep = step;
+    showTutorialStep(step);
+  },
+});
+
+applyControlLayout();
+refreshMenu();
+bindUi();
+show("menu");
+setPlayUi(false);
+
+window.__RP = {
+  save,
+  game,
+  offerAd,
+  finishAd,
+};
+
+  </script>
+</body>
+</html>
