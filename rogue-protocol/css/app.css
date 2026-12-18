@@ -293,6 +293,28 @@ html, body {
 
 body.editing .ctrl-btn, body.editing .joy-base { outline: 2px dashed var(--cyan); }
 
+#rotate-hint {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: calc(8px + var(--safe-t));
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(320px, 86vw);
+  padding: 6px 10px;
+  text-align: center;
+  pointer-events: none;
+  background: rgba(10, 16, 26, 0.88);
+  border: 1px solid var(--line);
+  color: var(--cyan);
+  font-size: 12px;
+  line-height: 1.3;
+}
+#rotate-hint span { display: block; color: var(--muted); }
+@media (max-aspect-ratio: 1/1) {
+  #rotate-hint { display: block; }
+}
+
 @media (max-height: 430px) {
   .panel { padding: 10px 12px; max-height: 94vh; }
   .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -303,6 +325,3 @@ body.editing .ctrl-btn, body.editing .joy-base { outline: 2px dashed var(--cyan)
   .settings-grid { grid-template-columns: 1fr 1fr 1fr; }
 }
 
-@media (orientation: portrait) {
-  #rotate-hint { display: flex !important; z-index: 50; }
-}

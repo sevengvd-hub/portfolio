@@ -6,17 +6,13 @@ Cette livraison est une **version web mobile**. L’environnement ne peut pas pr
 
 ## Lancer
 
-Depuis ce dossier, servir les fichiers en HTTP (les modules ES ne fonctionnent pas toujours en `file://`) :
+Le fichier à ouvrir est `rogue-protocol/index.html`. Le style et le jeu sont dans cette page : elle fonctionne même si les fichiers `css/` et `js/` ne sont pas chargés. Depuis la racine du site, l’adresse est `/rogue-protocol/` ou `/rogue-protocol/index.html`.
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Puis ouvrir, sur le téléphone en paysage :
-
-`http://<adresse-de-la-machine>:8080/rogue-protocol/`
-
-Le fichier à ouvrir est `rogue-protocol/index.html`. Il n’y a pas d’URL publique : cette version n’est pas publiée. Un navigateur de téléphone doit charger ce dossier en HTTP, parce que les modules JavaScript ne se lancent pas de façon fiable en `file://`.
+Puis ouvrir `http://<adresse-de-la-machine>:8080/rogue-protocol/` sur le téléphone. Le paysage est recommandé. Un écran plus haut que large affiche seulement un rappel, sans bloquer le menu.
 
 ## Commandes
 
